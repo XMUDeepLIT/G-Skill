@@ -1,0 +1,64 @@
+hydra:
+  searchpath:
+    - file://verl/trainer/config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+data:
+  gen_batch_size: ${data.train_batch_size}
+
+reward_model:
+  reward_manager: episode
+  overlong_buffer:
+    enable: false
+    len: 0
+    penalty_factor: 0.0
+    log: false
+
+algorithm:
+  adv_estimator: graphgpo
+  gamma: 0.10
+  graphgpo:
+    step_advantage_w: 1.0
+    episode_advantage_w: 1.0
+    mode: mean_std_norm
+    enable_similarity: false
+    similarity_thresh: 0.95
+    normalize_distance: false
+  filter_groups:
+    enable: false
+    metric: null
+    max_num_gen_batches: 0
+
+g_skill:
+  save_trajectories: true
+  trajectory_output_dir: null  # defaults to <experiment_dir>/trajectories
+  cold_start_steps: 0
+  graph:
+    evolution_enabled: true
+    load_path: null
+    save_path: null  # defaults to <experiment_dir>/skill_graphs
+  task_skill:
+    enable: true
+    source: graph  # graph | single_trajectory
+    retrieval_mode: bm25  # bm25 | random
+    top_k: 1
+  step_skill:
+    enable: true
+    retrieval_mode: bm25  # bm25 | random
+    top_k_states: 2
+    top_k_actions: 3
+    task_similarity_weight: 0.5
+    observation_similarity_weight: 0.5
+
+env:
+  webshop:
+    observation_mode: text_rich
+
+trainer:
+  project_name: verl-g-skill
+  val_out: false
+  val_only: false
+  test_only: false

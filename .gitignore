@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments & caches
+env/
+.venv/
+venv/
+.cache/
+
+# Experiment artifacts
+outputs/
+eval_results/
+checkpoints/
+logs/
+swanlog/
+wandb/
+data/
+
+# Downloaded WebShop data & search indexes
+agent_system/environments/env_package/webshop/webshop/data/
+agent_system/environments/env_package/webshop/webshop/search_engine/indexes*/
+agent_system/environments/env_package/webshop/webshop/search_engine/resources*/
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/
+*.swp

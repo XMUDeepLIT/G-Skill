@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G-Skill: Graph-Grounded Skill Evolution for Agentic Reinforcement Learning</title>
+  <meta name="description" content="G-Skill represents accumulated rollout experience as persistent task-specific state-transition graphs to derive dual-granularity Task Skills and Step Skills via zero-LLM reverse BFS." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%232e87ee'/%3E%3Cstop offset='100%25' stop-color='%236801ca'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='16' cy='16' r='14' fill='url(%23g)'/%3E%3Ccircle cx='11' cy='12' r='2.5' fill='%23fff'/%3E%3Ccircle cx='21' cy='12' r='2.5' fill='%23fff'/%3E%3Ccircle cx='16' cy='21' r='2.5' fill='%23fff'/%3E%3Cpath d='M11 12L21 12L16 21Z' fill='none' stroke='%23fff' stroke-width='1.8' stroke-opacity='0.85'/%3E%3C/svg%3E" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="G-Skill: Graph-Grounded Skill Evolution for Agentic Reinforcement Learning" />
+  <meta property="og:description" content="Persistent task-specific state-transition graphs that construct and continually evolve dual-granularity Task & Step Skills in place with zero LLM calls." />
+  <meta property="og:url" content="https://xmudeeplit.github.io/G-Skill/" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="G-Skill: Graph-Grounded Skill Evolution for Agentic RL" />
+  <meta name="twitter:description" content="Zero-LLM reverse BFS over persistent task graphs for continual dual-granularity skill evolution in Agentic RL." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <!-- Sticky Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>G-Skill</span>
+      </a>
+      <nav class="nav-links" aria-label="Section navigation">
+        <a href="#motivation">Motivation</a>
+        <a href="#framework">Framework</a>
+        <a href="#evolution">Evolution</a>
+        <a href="#results">Results</a>
+        <a href="#coverage">Coverage</a>
+        <a href="#efficiency">Efficiency</a>
+        <a href="#citation">Citation</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content">
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="hero-grid-bg"></div>
+    <!-- Subtle Ambient Graph Constellation -->
+    <svg id="hero-graph-bg" class="hero-ambient-svg" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <!-- Left subtle graph cluster -->
+      <g stroke="#2E87EE" stroke-opacity="0.16" stroke-width="1.5" fill="none">
+        <path id="hg-l1" d="M 45 120 L 145 85 L 210 175 L 115 245 L 45 120"/>
+        <path id="hg-l2" d="M 145 85 L 115 245 L 185 340 L 75 375"/>
+      </g>
+      <g fill="#EFF6FF" stroke="#2E87EE" stroke-opacity="0.32" stroke-width="1.5">
+        <circle cx="45" cy="120" r="6"/><circle cx="145" cy="85" r="7"/><circle cx="210" cy="175" r="5.5"/>
+        <circle cx="115" cy="245" r="7.5"/><circle cx="185" cy="340" r="6"/><circle cx="75" cy="375" r="5"/>
+      </g>
+      <!-- Right subtle graph cluster -->
+      <g stroke="#6801CA" stroke-opacity="0.16" stroke-width="1.5" fill="none">
+        <path id="hg-r1" d="M 1150 110 L 1045 80 L 985 180 L 1085 240 L 1150 110"/>
+        <path id="hg-r2" d="M 1045 80 L 1085 240 L 1010 345 L 1125 380"/>
+      </g>
+      <g fill="#F5EEFF" stroke="#6801CA" stroke-opacity="0.32" stroke-width="1.5">
+        <circle cx="1150" cy="110" r="6"/><circle cx="1045" cy="80" r="7"/><circle cx="985" cy="180" r="5.5"/>
+        <circle cx="1085" cy="240" r="7.5"/><circle cx="1010" cy="345" r="6"/><circle cx="1125" cy="380" r="5"/>
+      </g>
+      <g id="hero-ambient-packets"></g>
+    </svg>
+
+    <div class="container hero-content">
+      <h1>
+        <span class="accent">G-Skill</span>: Graph-Grounded Skill Evolution<br />
+        for Agentic Reinforcement Learning
+      </h1>
+
+      <p class="hero-subtitle">
+        Replacing isolated, LLM-distilled trajectory summaries with persistent task-specific state-transition graphs that construct and continually evolve dual-granularity skills in place.
+      </p>
+
+      <div class="authors-block">
+        <div class="authors">
+          <div class="author-row">
+            <span>Jue Hou<sup>1,2,*</sup>,</span>
+            <span>Chengyi Yang<sup>1,2,*</sup>,</span>
+            <span>Renxu Bao<sup>1,2</sup>,</span>
+            <span>Zhishang Xiang<sup>1,2</sup>,</span>
+          </div>
+          <div class="author-row">
+            <span>Junnan Zhu<sup>4</sup>,</span>
+            <span>Delai Qiu<sup>3</sup>,</span>
+            <span>Yining Wang<sup>3</sup>,</span>
+            <span>Shengping Liu<sup>3</sup>,</span>
+            <span>Jinsong Su<sup>1,2,&dagger;</sup></span>
+          </div>
+        </div>
+
+        <div class="affiliations">
+          <div class="affil-row">
+            <span><sup>1</sup>Xiamen University</span>
+            <span class="affil-gap"></span>
+            <span><sup>2</sup>Key Lab of Digital Protection and Intelligent Processing of</span>
+          </div>
+          <div class="affil-row">
+            <span>Intangible Cultural Heritage of Fujian-Taiwan (XMU), Ministry of Culture and Tourism</span>
+          </div>
+          <div class="affil-row">
+            <span><sup>3</sup>Unisound</span>
+            <span class="affil-gap"></span>
+            <span><sup>4</sup>Institute of Automation, Chinese Academy of Sciences</span>
+          </div>
+        </div>
+        <div class="author-notes">
+          <span><sup>*</sup>Equal Contributions</span>
+          <span><sup>&dagger;</sup>Corresponding Author</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="cta-row">
+        <a class="btn" href="https://arxiv.org/abs/2611.36935" target="_blank" rel="noopener">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="#B31B1B" aria-hidden="true"><path d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg>
+          arXiv
+        </a>
+        <a class="btn" href="https://github.com/XMUDeepLIT/G-Skill" target="_blank" rel="noopener">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5A12 12 0 0 0 8.2 23.9c.6.1.8-.3.8-.6v-2.1c-3.3.7-4-1.4-4-1.4-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>
+          GitHub
+        </a>
+        <a class="btn" href="https://huggingface.co/collections/Marquis03/g-skill" target="_blank" rel="noopener">
+          <img class="btn-icon" src="assets/huggingface.svg" alt="" width="20" height="19" aria-hidden="true" />
+          HuggingFace
+        </a>
+      </div>
+
+      <!-- KPI Highlight Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card purple">
+          <div class="kpi-tag">WebShop &middot; GRPO</div>
+          <div class="kpi-num" data-count="89.4" data-suffix="%">89.4%</div>
+          <div class="kpi-label">+26.6% Success vs. GRPO</div>
+          <div class="kpi-sub">Qwen2.5-3B rises from 62.8% to 89.4%, reaching 92.8% with GraphGPO.</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-tag">ALFWorld &middot; GraphGPO</div>
+          <div class="kpi-num" data-count="91.9" data-suffix="%">91.9%</div>
+          <div class="kpi-label">All-Family Success (Qwen3-4B)</div>
+          <div class="kpi-sub">Reaches 100% on Look and 95.0% on Pick2 across 5 evaluation seeds.</div>
+        </div>
+        <div class="kpi-card teal">
+          <div class="kpi-tag">Zero-LLM Overhead</div>
+          <div class="kpi-num" data-count="0" data-suffix=" calls">0 calls</div>
+          <div class="kpi-label">Algorithmic Reverse BFS</div>
+          <div class="kpi-sub">Linear-time graph extraction runs in 0.030–0.071 ms/graph on CPU.</div>
+        </div>
+        <div class="kpi-card orange">
+          <div class="kpi-tag">In-Place Refinement</div>
+          <div class="kpi-num" data-count="57.9" data-suffix="%">57.9%</div>
+          <div class="kpi-label">Local Step-Only Updates</div>
+          <div class="kpi-sub">Step Skills refine local action rankings even with unchanged Task Skills.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: Animated Motivation Comparison (Figure 1) -->
+  <section id="motivation">
+    <div class="container">
+      <div class="section-kicker">01 &middot; Motivation</div>
+      <h2 class="section-title">From Isolated LLM Distillation to Graph-Grounded Skill Evolution</h2>
+      <p class="section-lead">
+        Existing skill-learning methods treat each rollout as an isolated text summary generated by an LLM and evolve the skill bank only by adding or evicting whole entries. <strong>G-Skill</strong> changes all three axes (representation, construction, and evolution) by grounding skills directly in persistent task graphs.
+      </p>
+
+      <div class="fig-card">
+        <div class="fig-toolbar">
+          <div class="fig-title-inline">
+            <span class="live-dot"></span>
+            <span>Interactive Figure 1: Three Paradigm Shifts</span>
+          </div>
+          <div class="seg-group" id="mot-controls" role="group" aria-label="Filter paradigm shift">
+            <button type="button" class="seg-btn active" data-mot="all" aria-pressed="true">All Shifts</button>
+            <button type="button" class="seg-btn" data-mot="rep" aria-pressed="false">1. Representation</button>
+            <button type="button" class="seg-btn" data-mot="con" aria-pressed="false">2. Construction</button>
+            <button type="button" class="seg-btn" data-mot="evo" aria-pressed="false">3. Evolution</button>
+          </div>
+        </div>
+
+        <div class="mot-layout">
+          <div class="svg-stage" style="padding:0.5rem;">
+            <svg id="svg-motivation" viewBox="68 68 584 724" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated comparison matching Paper Figure 1: Existing skill learning versus G-Skill" style="max-width:460px; margin:0 auto;">
+  <defs>
+    <marker id="m-arr-64748b" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 0 1.3 L 9 5 L 0 8.7 L 2.2 5 z" fill="#64748B"/></marker>
+    <marker id="m-arr-6801ca" viewBox="0 0 10 10" refX="8.5" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M 0 1.3 L 9 5 L 0 8.7 L 2.2 5 z" fill="#6801CA"/></marker>
+    <symbol id="mot-sym-traj" viewBox="0 0 1024 1024" overflow="visible">
+      <path d="M204.8 102.4a102.3488 102.3488 0 0 1 94.6176 63.232l0.2816 0.768H716.8c53.0176 0 98.2784 18.7392 135.7568 56.2432C890.0608 260.096 908.8 305.3824 908.8 358.4c0 53.0176-18.7392 98.2784-56.2432 135.7568C815.104 531.6608 769.8176 550.4 716.8 550.4l-97.6896-0.0256-0.512 0.0256H307.2c-31.8208 0-58.9568 11.264-81.4592 33.7408C203.2384 606.6432 192 633.8048 192 665.6c0 31.8208 11.264 58.9568 33.7408 81.4592 22.5024 22.5024 49.664 33.7408 81.4592 33.7408h417.0752a102.6048 102.6048 0 0 1 55.7312-56.2176 102.3488 102.3488 0 0 1 133.8112 55.424 102.3488 102.3488 0 0 1-55.424 133.8112 102.3488 102.3488 0 0 1-133.8112-55.424l-0.3072-0.7936H307.2c-53.0176 0-98.2784-18.7392-135.7568-56.2432C133.9392 763.904 115.2 718.6176 115.2 665.6c0-53.0176 18.7392-98.2784 56.2432-135.7568C208.896 492.3392 254.1824 473.6 307.2 473.6h409.6c31.8208 0 58.9568-11.264 81.4592-33.7408 22.5024-22.5024 33.7408-49.664 33.7408-81.4592 0-31.8208-11.264-58.9568-33.7408-81.4592C775.7568 254.4384 748.5952 243.2 716.8 243.2H299.7248a102.528 102.528 0 0 1-74.9568 62.0288A102.3488 102.3488 0 0 1 104.3712 224.768 102.3488 102.3488 0 0 1 184.832 104.3712 102.3488 102.3488 0 0 1 204.8 102.4z" fill="currentColor"/>
+    </symbol>
+    <symbol id="mot-sym-doc" viewBox="0 0 1024 1024" overflow="visible">
+      <path d="M224 831.936V192.096L223.808 192H576v159.936c0 35.328 28.736 64.064 64.064 64.064h159.712c0.032 0.512 0.224 1.184 0.224 1.664L800.256 832 224 831.936zM757.664 352L640 351.936V224.128L757.664 352z m76.064-11.872l-163.872-178.08C651.712 142.336 619.264 128 592.672 128H223.808A64.032 64.032 0 0 0 160 192.096v639.84A64 64 0 0 0 223.744 896h576.512A64 64 0 0 0 864 831.872V417.664c0-25.856-12.736-58.464-30.272-77.536z" fill="currentColor"/>
+      <path d="M640 512h-256a32 32 0 0 0 0 64h256a32 32 0 0 0 0-64M640 672h-256a32 32 0 0 0 0 64h256a32 32 0 0 0 0-64" fill="currentColor"/>
+    </symbol>
+    <symbol id="mot-sym-graph" viewBox="0 0 1024 1024" overflow="visible">
+      <path d="M800 608a127.36 127.36 0 0 0-78.112 26.72l-92.448-72c6.976-16 10.56-33.28 10.56-50.72 0-2.944 0-5.92-0.32-8.832l52.928-17.664a128 128 0 1 0-20.288-60.672l-52.928 17.664a128 128 0 0 0-128.48-56.736l-27.36-61.76a128 128 0 1 0-58.464 26.24l27.36 61.6a127.68 127.68 0 0 0-34.272 158.56L295.328 661.76a128.256 128.256 0 1 0 42.528 48l102.816-91.36a127.68 127.68 0 0 0 149.44-4.96l92.448 72A126.56 126.56 0 0 0 672 736a128 128 0 1 0 128-128z m0-256a64 64 0 1 1 0 128 64 64 0 0 1 0-128zM320 224a64 64 0 1 1 128 0 64 64 0 0 1-128 0zM224 832a64 64 0 1 1 0-128 64 64 0 0 1 0 128z m224-320a64 64 0 1 1 128.032 0A64 64 0 0 1 448 512z m352 288a64 64 0 1 1 0-128 64 64 0 0 1 0 128z" fill="currentColor"/>
+    </symbol>
+  </defs>
+  <g id="mot-row-rep" class="stage-group">
+    <rect x="80.0" y="80.0" width="560.0" height="260.0" rx="18.2" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="100.0" y="113.0" class="svg-display" font-size="22.5" font-weight="700" fill="#1E293B">Representation: <tspan font-style="italic" fill="#475569">Fragmented</tspan><tspan fill="#475569" font-weight="600"> &#8594; </tspan><tspan font-style="italic" fill="#6801CA">Aggregated</tspan></text>
+    <text x="360.0" y="238.0" text-anchor="middle" class="svg-display" font-size="21" font-weight="700" fill="#1E293B">VS</text>
+    <rect x="90.0" y="130.0" width="240.0" height="200.0" rx="16.0" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+    <path id="mot-flow-1" class="mot-flow-path" data-row="rep" data-side="left" data-color="#64748B" d="M 142.0 160.0 L 278.0 160.0" fill="none" stroke="#64748B" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-64748b)"/>
+    <use href="#mot-sym-traj" x="100.0" y="140.0" width="40.0" height="40.0" style="color:#64748B"/>
+    <use href="#mot-sym-doc" x="280.0" y="140.0" width="40.0" height="40.0" style="color:#64748B"/>
+    <path id="mot-flow-2" class="mot-flow-path" data-row="rep" data-side="left" data-color="#64748B" d="M 142.0 260.0 L 278.0 260.0" fill="none" stroke="#64748B" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-64748b)"/>
+    <use href="#mot-sym-traj" x="100.0" y="240.0" width="40.0" height="40.0" style="color:#64748B"/>
+    <path id="mot-flow-3" class="mot-flow-path" data-row="rep" data-side="left" data-color="#64748B" d="M 142.0 210.0 L 278.0 210.0" fill="none" stroke="#64748B" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-64748b)"/>
+    <use href="#mot-sym-traj" x="100.0" y="190.0" width="40.0" height="40.0" style="color:#64748B"/>
+    <use href="#mot-sym-doc" x="280.0" y="190.0" width="40.0" height="40.0" style="color:#64748B"/>
+    <use href="#mot-sym-doc" x="280.0" y="240.0" width="40.0" height="40.0" style="color:#64748B"/>
+    <text x="210.0" y="312.0" text-anchor="middle" class="svg-serif" font-size="19" fill="#334155">Traj. → Skill</text>
+    <rect x="390.0" y="130.0" width="240.0" height="200.0" rx="16.0" fill="#F5EEFF" stroke="#6801CA" stroke-width="1.0" stroke-dasharray="5 4" stroke-opacity="0.45"/>
+    <path id="mot-flow-4" class="mot-flow-path" data-row="rep" data-side="right" data-color="#6801CA" d="M 450.0 240.0 L 469.2 225.6" fill="none" stroke="#6801CA" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-6801ca)"/>
+    <use href="#mot-sym-traj" x="410.0" y="240.0" width="40.0" height="40.0" style="color:#6801CA"/>
+    <path id="mot-flow-5" class="mot-flow-path" data-row="rep" data-side="right" data-color="#6801CA" d="M 440.0 210.0 L 469.0 210.0" fill="none" stroke="#6801CA" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-6801ca)"/>
+    <use href="#mot-sym-traj" x="400.0" y="190.0" width="40.0" height="40.0" style="color:#6801CA"/>
+    <path id="mot-flow-6" class="mot-flow-path" data-row="rep" data-side="right" data-color="#6801CA" d="M 450.0 180.0 L 469.2 194.4" fill="none" stroke="#6801CA" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-6801ca)"/>
+    <use href="#mot-sym-traj" x="410.0" y="140.0" width="40.0" height="40.0" style="color:#6801CA"/>
+    <path id="mot-flow-7" class="mot-flow-path" data-row="rep" data-side="right" data-color="#6801CA" d="M 530.0 210.0 L 559.0 210.0" fill="none" stroke="#6801CA" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-6801ca)"/>
+    <use href="#mot-sym-graph" x="470.0" y="180.0" width="60.0" height="60.0" style="color:#6801CA"/>
+    <use href="#mot-sym-doc" x="560.0" y="180.0" width="60.0" height="60.0" style="color:#6801CA"/>
+    <text x="510.0" y="312.0" text-anchor="middle" class="svg-serif" font-size="19" fill="#334155">Traj. → Graph → Skill</text>
+  </g>
+  <g id="mot-row-con" class="stage-group">
+    <rect x="80.0" y="350.0" width="560.0" height="200.0" rx="14.0" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.5"/>
+    <text x="100.0" y="383.0" class="svg-display" font-size="22.5" font-weight="700" fill="#1E293B">Construction: <tspan font-style="italic" fill="#475569">Heavyweight</tspan><tspan fill="#475569" font-weight="600"> &#8594; </tspan><tspan font-style="italic" fill="#6801CA">Lightweight</tspan></text>
+    <text x="360.0" y="478.0" text-anchor="middle" class="svg-display" font-size="21" font-weight="700" fill="#1E293B">VS</text>
+    <rect x="90.0" y="400.0" width="240.0" height="140.0" rx="11.2" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+    <rect x="390.0" y="400.0" width="240.0" height="140.0" rx="11.2" fill="#F5EEFF" stroke="#6801CA" stroke-width="1.0" stroke-dasharray="5 4" stroke-opacity="0.45"/>
+    <path id="mot-flow-8" class="mot-flow-path" data-row="con" data-side="left" data-color="#64748B" d="M 162.0 460.0 L 258.0 460.0" fill="none" stroke="#64748B" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-64748b)"/>
+    <use href="#mot-sym-traj" x="100.0" y="430.0" width="60.0" height="60.0" style="color:#64748B"/>
+    <use href="#mot-sym-doc" x="260.0" y="430.0" width="60.0" height="60.0" style="color:#64748B"/>
+    <g id="mot-icon-llm"><svg x="185.0" y="410.0" width="40.0" height="40.0" viewBox="0 0 1024 1024" overflow="visible"><path d="M650.24 647.168c-22.528 0-40.96-18.432-40.96-40.96v-40.96c0-22.528 18.432-40.96 40.96-40.96s40.96 18.432 40.96 40.96v40.96c0 22.528-18.432 40.96-40.96 40.96zM373.76 647.168c-22.528 0-40.96-18.432-40.96-40.96v-40.96c0-22.528 18.432-40.96 40.96-40.96s40.96 18.432 40.96 40.96v40.96c0 22.528-18.432 40.96-40.96 40.96z" fill="#64748B"/><path d="M776.192 990.208H247.808c-90.112 0-163.84-73.728-163.84-163.84V663.552C83.968 428.032 275.456 235.52 512 235.52s428.032 192.512 428.032 428.032v161.792c0 91.136-72.704 164.864-163.84 164.864zM512 317.44c-191.488 0-346.112 155.648-346.112 346.112v161.792c0 45.056 36.864 81.92 81.92 81.92h529.408c45.056 0 81.92-36.864 81.92-81.92V663.552C858.112 473.088 703.488 317.44 512 317.44z" fill="#64748B"/><path d="M316.416 354.304c-19.456 11.264-45.056 5.12-56.32-14.336l-92.16-157.696c-11.264-19.456-5.12-45.056 14.336-56.32 19.456-11.264 45.056-5.12 56.32 14.336l92.16 157.696c11.264 19.456 5.12 45.056-14.336 56.32z" fill="#64748B"/><path d="M129.910107 197.830862a81.92 81.92 0 1 0 141.442855-82.688962 81.92 81.92 0 1 0-141.442855 82.688962Z" fill="#64748B"/><path d="M718.848 354.304c19.456 11.264 45.056 5.12 56.32-14.336l92.16-157.696c11.264-19.456 5.12-45.056-14.336-56.32-19.456-11.264-45.056-5.12-56.32 14.336l-92.16 157.696c-12.288 19.456-5.12 45.056 14.336 56.32z" fill="#64748B"/><path d="M792.926561 226.971706a81.92 81.92 0 1 0 82.688963-141.442854 81.92 81.92 0 1 0-82.688963 141.442854Z" fill="#64748B"/><path d="M593.92 844.8H430.08c-22.528 0-40.96-18.432-40.96-40.96s18.432-40.96 40.96-40.96h163.84c22.528 0 40.96 18.432 40.96 40.96s-18.432 40.96-40.96 40.96z" fill="#64748B"/><path d="M562.176 190.464c-11.264 0-22.528-5.12-30.72-13.312l-31.744-35.84-22.528 31.744c-7.168 11.264-20.48 17.408-33.792 17.408h-71.68c-22.528 0-40.96-18.432-40.96-40.96s18.432-40.96 40.96-40.96h51.2L462.848 51.2c7.168-10.24 18.432-16.384 30.72-17.408 12.288-1.024 24.576 4.096 32.768 13.312l53.248 60.416 81.92-1.024c22.528 0 40.96 18.432 40.96 40.96s-18.432 40.96-40.96 40.96l-99.328 2.048z" fill="#64748B"/></svg></g>
+    <text x="210.0" y="522.0" text-anchor="middle" class="svg-serif" font-size="19" fill="#334155">LLM-generated</text>
+    <path id="mot-flow-9" class="mot-flow-path" data-row="con" data-side="right" data-color="#6801CA" d="M 462.0 460.0 L 558.0 460.0" fill="none" stroke="#6801CA" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-6801ca)"/>
+    <use href="#mot-sym-graph" x="400.0" y="430.0" width="60.0" height="60.0" style="color:#6801CA"/>
+    <use href="#mot-sym-doc" x="560.0" y="430.0" width="60.0" height="60.0" style="color:#6801CA"/>
+    <g id="mot-icon-fx"><svg x="480.0" y="410.0" width="50.0" height="50.0" viewBox="-0.0000019073486328125 0 1024.0000019073486 1024" overflow="visible"><path d="M510.665143 801.536c13.037714 0 22.253714-7.296 22.253714-20.333714 0-5.76-1.536-8.832-5.76-16.896-46.811429-72.502857-73.289143-155.757714-73.289143-245.924572 0-87.094857 24.941714-174.189714 73.289143-247.076571 4.205714-8.045714 5.76-11.117714 5.76-16.877714 0-12.288-9.216-20.333714-22.253714-20.333715-12.672 0-23.04 5.741714-35.291429 22.637715-57.563429 73.270857-86.710857 164.571429-86.710857 261.266285s27.995429 185.307429 86.692572 260.900572c12.288 16.877714 22.637714 22.637714 35.291428 22.637714z m391.716571 0c12.653714 0 22.637714-5.76 34.925715-22.637714C995.986286 703.305143 1024 614.692571 1024 517.997714c0-96.676571-28.781714-187.977143-86.710857-261.266285-12.269714-16.896-22.253714-22.637714-34.907429-22.637715-13.037714 0-22.253714 8.045714-22.253714 20.333715 0 5.76 1.152 8.813714 5.376 16.877714 48.731429 72.886857 73.654857 160 73.654857 247.076571 0 90.148571-26.843429 173.421714-73.270857 245.942857-4.608 8.045714-5.76 11.117714-5.76 16.877715 0 12.269714 9.216 20.333714 22.253714 20.333714z m-850.578285-0.768c75.190857 0 110.098286-32.237714 128.128-118.564571l43.739428-209.865143h69.449143c22.253714 0 36.443429-11.885714 36.443429-31.085715 0-16.475429-10.733714-26.843429-28.379429-26.843428h-64.841143l10.733714-52.169143c9.984-48.731429 25.325714-68.681143 67.913143-68.681143 6.144 0 12.269714-0.384 16.493715-0.768 19.2-1.92 27.611429-10.752 27.611428-27.245714 0-21.485714-18.011429-31.085714-54.857143-31.085714-73.270857 0-110.866286 36.461714-127.744 118.564571l-13.056 61.385143H115.858286c-22.235429 0-36.827429 11.885714-36.827429 31.085714 0 16.493714 11.136 26.843429 28.781714 26.843429h43.337143L108.982857 673.005714C98.194286 723.254857 82.468571 741.668571 41.435429 741.668571c-5.376 0-10.368 0.384-14.189715 0.768-17.664 2.304-27.245714 11.885714-27.245714 28.013715 0 20.717714 17.645714 30.317714 51.803429 30.317714z m539.044571-100.918857c12.653714 0 21.101714-4.205714 30.683429-18.029714l84.022857-119.698286h1.536l85.942857 121.618286c9.6 13.44 18.797714 16.109714 28.013714 16.109714 18.413714 0 30.701714-13.037714 30.701714-28.763429 0-7.296-2.304-14.189714-7.314285-20.717714l-98.194286-133.522286 98.194286-131.602285c5.010286-6.509714 7.314286-13.421714 7.314285-21.485715 0-16.493714-13.824-27.995429-29.165714-27.995428-13.805714 0-21.869714 6.912-29.165714 18.029714l-80.950857 118.546286h-1.92l-81.334857-118.930286c-7.296-11.136-16.493714-17.645714-31.085715-17.645714-17.645714 0-31.085714 14.189714-31.085714 29.531428 0 11.136 3.090286 18.048 8.466286 24.557715l93.220571 125.074285-98.980571 136.96c-5.76 7.314286-6.912 13.824-6.912 21.504 0 14.957714 12.672 26.459429 28.013714 26.459429z" fill="#6801CA"/></svg></g>
+    <text x="510.0" y="522.0" text-anchor="middle" class="svg-serif" font-size="19" fill="#334155">Algorithmic</text>
+  </g>
+  <g id="mot-row-evo" class="stage-group">
+    <rect x="80.0" y="560.0" width="560.0" height="220.0" rx="15.4" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.5"/>
+    <rect x="390.0" y="610.0" width="240.0" height="160.0" rx="12.8" fill="#F5EEFF" stroke="#6801CA" stroke-width="1.0" stroke-dasharray="5 4" stroke-opacity="0.45"/>
+    <rect x="90.0" y="610.0" width="240.0" height="160.0" rx="12.8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.0" stroke-dasharray="5 4"/>
+    <text x="100.0" y="593.0" class="svg-display" font-size="22.5" font-weight="700" fill="#1E293B">Evolution: <tspan font-style="italic" fill="#475569">Coarse-grained</tspan><tspan fill="#475569" font-weight="600"> &#8594; </tspan><tspan font-style="italic" fill="#6801CA">Fine-grained</tspan></text>
+    <use href="#mot-sym-graph" x="400.0" y="655.0" width="50.0" height="50.0" style="color:#6801CA"/>
+    <g id="mot-icon-dense"><svg x="475.0" y="645.0" width="70.0" height="70.0" viewBox="0 0 1024 1024" overflow="visible">
+      <g stroke="#6801CA" stroke-width="46.08" stroke-linecap="round">
+        <line x1="246.72" y1="388.04" x2="343.12" y2="341.60"/>
+        <line x1="207.86" y1="501.28" x2="266.78" y2="620.04"/>
+        <line x1="697.74" y1="217.48" x2="501.10" y2="279.16"/>
+        <line x1="759.30" y1="274.85" x2="739.06" y2="360.03"/>
+        <line x1="445.75" y1="819.10" x2="368.89" y2="752.22"/>
+        <line x1="571.33" y1="815.91" x2="658.03" y2="732.37"/>
+      </g>
+      <g transform="translate(143.36 143.36) scale(0.72)">
+        <use href="#mot-sym-graph" x="0" y="0" width="1024" height="1024" style="color:#6801CA"/>
+      </g>
+      <g fill="none" stroke="#6801CA" stroke-width="46.08">
+        <circle cx="170" cy="425" r="69.12"/>
+        <circle cx="779" cy="192" r="69.12"/>
+        <circle cx="510" cy="875" r="69.12"/>
+      </g>
+    </svg></g>
+    <use href="#mot-sym-doc" x="570.0" y="655.0" width="50.0" height="50.0" style="color:#6801CA"/>
+    <g id="mot-icon-upgrade"><svg x="600.0" y="680.0" width="20.0" height="20.0" viewBox="0 0 1024 1024" overflow="visible"><path d="M528.492983 7.460571l347.209143 397.897143a21.723429 21.723429 0 0 1-16.310857 36.059429H688.67584a21.504 21.504 0 0 0-21.504 18.651428C654.37184 552.667429 577.206126 962.340571 211.272411 1022.976a21.723429 21.723429 0 0 1-17.700571-38.4c62.683429-49.078857 144.603429-144.310857 167.643429-313.709714 8.777143-68.754286 13.092571-138.093714 12.726857-207.506286 0-12.068571-9.654857-21.942857-21.723429-22.235429H164.680411a21.723429 21.723429 0 0 1-16.384-36.059428L495.724983 7.460571a21.723429 21.723429 0 0 1 32.768 0z" fill="#0D9488"/></svg></g>
+    <text x="210.0" y="752.0" text-anchor="middle" class="svg-serif" font-size="19" fill="#334155">Bank-level Update</text>
+    <text x="510.0" y="752.0" text-anchor="middle" class="svg-serif" font-size="19" fill="#334155">Content-level Update</text>
+    <use href="#mot-sym-doc" x="100.0" y="620.0" width="50.0" height="50.0" style="color:#64748B"/>
+    <g opacity="0.40" id="mot-icon-evict"><use href="#mot-sym-doc" x="150.0" y="620.0" width="50.0" height="50.0" style="color:#64748B"/></g>
+    <use href="#mot-sym-doc" x="120.0" y="670.0" width="50.0" height="50.0" style="color:#64748B"/>
+    <g id="mot-icon-x"><svg x="180.0" y="650.0" width="16.0" height="16.0" viewBox="0 0 1024 1024" overflow="visible"><path d="M886.784 746.496q29.696 30.72 43.52 56.32t-4.608 58.368q-4.096 6.144-11.264 14.848t-14.848 16.896-15.36 14.848-12.8 9.728q-25.6 15.36-60.416 8.192t-62.464-34.816l-43.008-43.008-57.344-57.344-67.584-67.584-73.728-73.728-131.072 131.072q-60.416 60.416-98.304 99.328-38.912 38.912-77.312 48.128t-68.096-17.408l-7.168-7.168-11.264-11.264-11.264-11.264q-6.144-6.144-7.168-8.192-11.264-14.336-13.312-29.184t2.56-29.184 13.824-27.648 20.48-24.576q9.216-8.192 32.768-30.72l55.296-57.344q33.792-32.768 75.264-73.728t86.528-86.016q-49.152-49.152-93.696-93.184t-79.872-78.848-57.856-56.832-27.648-27.136q-26.624-26.624-27.136-52.736t17.92-52.736q8.192-10.24 23.552-24.064t21.504-17.92q30.72-20.48 55.296-17.92t49.152 28.16l31.744 31.744q23.552 23.552 58.368 57.344t78.336 76.288 90.624 88.576q38.912-38.912 76.288-75.776t69.632-69.12 58.368-57.856 43.52-43.008q24.576-23.552 53.248-31.232t55.296 12.8q1.024 1.024 6.656 5.12t11.264 9.216 10.752 9.728 7.168 5.632q27.648 26.624 27.136 57.856t-27.136 57.856q-18.432 18.432-45.568 46.08t-60.416 60.416-70.144 69.632l-77.824 77.824q37.888 36.864 74.24 72.192t67.584 66.048 56.32 56.32 41.472 41.984z" fill="#B91C1C"/></svg></g>
+    <g id="mot-icon-refresh"><svg x="145.0" y="695.0" width="20.0" height="20.0" viewBox="0 0 1024 1024" overflow="visible"><path d="M185.856 457.216a42.496 42.496 0 0 0 55.296-27.648A272.896 272.896 0 0 1 375.808 271.36a268.288 268.288 0 0 1 204.8-13.312 293.888 293.888 0 0 1 126.464 91.136l-25.088-5.632a43.008 43.008 0 0 0-51.2 33.792 46.592 46.592 0 0 0 34.816 53.76l122.88 28.672a43.008 43.008 0 0 0 51.2-29.184l30.72-107.008a46.08 46.08 0 0 0-28.672-57.344 43.008 43.008 0 0 0-55.296 27.648l-2.048 13.312a385.536 385.536 0 0 0-177.152-133.12 353.792 353.792 0 0 0-271.872 17.408 358.4 358.4 0 0 0-178.176 209.92 46.08 46.08 0 0 0 28.672 55.808z m656.384 142.848a43.008 43.008 0 0 0-55.808 27.648 273.408 273.408 0 0 1-134.656 158.208 266.752 266.752 0 0 1-204.8 13.824 290.816 290.816 0 0 1-126.464-91.136l25.088 5.632a42.496 42.496 0 0 0 51.2-33.792 46.592 46.592 0 0 0-34.816-53.76l-122.88-28.672a42.496 42.496 0 0 0-51.2 29.184L153.6 733.696a46.592 46.592 0 0 0 28.672 57.344 42.496 42.496 0 0 0 55.296-27.648l3.584-11.776a387.584 387.584 0 0 0 177.152 133.12 354.816 354.816 0 0 0 272.384-17.408 361.984 361.984 0 0 0 179.712-209.92 46.592 46.592 0 0 0-28.16-57.344z" fill="#0D9488"/></svg></g>
+    <use href="#mot-sym-doc" x="270.0" y="620.0" width="50.0" height="50.0" style="color:#64748B"/>
+    <use href="#mot-sym-doc" x="270.0" y="670.0" width="50.0" height="50.0" style="color:#64748B"/>
+    <g id="mot-icon-check"><svg x="295.0" y="695.0" width="20.0" height="20.0" viewBox="0 0 1024 1024" overflow="visible"><path d="M912.728 217.162c-25.84-27.11-68.77-28.14-95.88-2.3-0.79 0.75-1.55 1.52-2.3 2.3l-425.46 439.54-179.99-186.04c-25.88-27.11-68.83-28.11-95.94-2.24-0.76 0.73-1.51 1.47-2.24 2.24-27.1 28.4-27.1 73.09 0 101.5l229.1 236.77c25.88 27.11 68.83 28.11 95.94 2.24 0.76-0.73 1.51-1.47 2.24-2.24l474.53-490.5c26.98-28.36 26.98-72.91 0-101.27z" fill="#0D9488"/></svg></g>
+    <path id="mot-flow-10" class="mot-flow-path" data-row="evo" data-side="left" data-color="#64748B" d="M 202.0 670.0 L 268.0 670.0" fill="none" stroke="#64748B" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-64748b)"/>
+    <path id="mot-flow-11" class="mot-flow-path" data-row="evo" data-side="right" data-color="#6801CA" d="M 450.0 680.0 L 474.0 680.0" fill="none" stroke="#6801CA" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-6801ca)"/>
+    <path id="mot-flow-12" class="mot-flow-path" data-row="evo" data-side="right" data-color="#6801CA" d="M 545.0 680.0 L 569.0 680.0" fill="none" stroke="#6801CA" stroke-width="3.0" opacity="0.60" marker-end="url(#m-arr-6801ca)"/>
+    <text x="360.0" y="698.0" text-anchor="middle" class="svg-display" font-size="21" font-weight="700" fill="#1E293B">VS</text>
+  </g>
+  <g id="mot-particles"></g>
+</svg>
+          </div>
+          <div class="mot-cards">
+            <div class="mot-card" id="mot-card-rep" role="button" tabindex="0" aria-pressed="false" style="border-left-color:var(--blue);">
+              <div class="mot-card-head">
+                <span class="mot-card-title">1. Representation: Fragmented &#8594; Aggregated</span>
+                <span class="mot-card-badge" style="background:var(--blue-tint); color:var(--blue-deep);">Graph</span>
+              </div>
+              <p class="mot-card-body">
+                Instead of compressing each rollout into a separate text note, G-Skill merges repeated visits across rollouts into one persistent state-transition graph per task, exposing shared subgoals and cross-trajectory shortcuts.
+              </p>
+            </div>
+            <div class="mot-card" id="mot-card-con" role="button" tabindex="0" aria-pressed="false" style="border-left-color:var(--orange);">
+              <div class="mot-card-head">
+                <span class="mot-card-title">2. Construction: Heavyweight &#8594; Lightweight</span>
+                <span class="mot-card-badge" style="background:var(--orange-tint); color:var(--orange-deep);">0 LLM calls</span>
+              </div>
+              <p class="mot-card-body">
+                Replaces expensive teacher API calls and extra on-policy decoding with linear-time reverse BFS <code>O(|S|+|E|)</code> and lightweight templates, running in <strong>0.030–0.071 ms</strong> per graph on CPU.
+              </p>
+            </div>
+            <div class="mot-card" id="mot-card-evo" role="button" tabindex="0" aria-pressed="false" style="border-left-color:var(--teal);">
+              <div class="mot-card-head">
+                <span class="mot-card-title">3. Evolution: Coarse-grained &#8594; Fine-grained</span>
+                <span class="mot-card-badge" style="background:var(--teal-tint); color:var(--teal-deep);">In-Place</span>
+              </div>
+              <p class="mot-card-body">
+                Rather than adding or evicting whole skill documents at the bank level, expanding the underlying graph shortens Task Skill paths and re-ranks Step Skill helpfulness scores in place without losing task coverage.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <p class="fig-caption">
+          <strong>Figure 1 (Animated):</strong> Unlike prior skill-learning methods that keep isolated trajectories, invoke costly LLMs, and add or remove whole skills, G-Skill aggregates trajectories into one persistent task graph, applies linear-time reverse BFS, and revises skill procedures and action rankings in place.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Interactive 5-Stage G-Skill Framework (Figure 2) -->
+  <section id="framework">
+    <div class="container">
+      <div class="section-kicker">02 &middot; Framework</div>
+      <h2 class="section-title">Interactive Five-Stage G-Skill Architecture</h2>
+      <p class="section-lead">
+        Watch how rollout trajectories flow continuously through all five stages of <strong>G-Skill</strong>. Click any stage below to isolate its internal mechanics, or step through the live closed-loop co-evolution between persistent task graphs and the RL policy.
+      </p>
+
+      <div class="fig-card">
+        <div class="fig-toolbar">
+          <div class="fig-title-inline">
+            <span class="live-dot"></span>
+            <span>Interactive Figure 2: G-Skill Closed-Loop Pipeline</span>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+            <div class="seg-group" id="fw-stage-btns" role="group" aria-label="Isolate framework stage">
+              <button type="button" class="seg-btn active" data-stage="0" aria-pressed="true">All Stages</button>
+              <button type="button" class="seg-btn blue" data-stage="1" aria-pressed="false">1. Aggregate</button>
+              <button type="button" class="seg-btn orange" data-stage="2" aria-pressed="false">2. Task Skill</button>
+              <button type="button" class="seg-btn" data-stage="3" aria-pressed="false">3. Step Skill</button>
+              <button type="button" class="seg-btn teal" data-stage="4" aria-pressed="false">4. Evolution</button>
+              <button type="button" class="seg-btn red" data-stage="5" aria-pressed="false">5. RL Loop</button>
+            </div>
+            <button type="button" class="btn btn-compact" id="fw-play-btn" aria-pressed="false">Pause</button>
+            <button type="button" class="btn btn-compact" id="fw-zoom-btn" aria-label="Expand architecture diagram to full screen">Expand</button>
+          </div>
+        </div>
+
+        <div class="mobile-scroll-hint">Swipe horizontally to explore full architecture &rarr;</div>
+        <div class="svg-stage scroll-x fw-stage-wrap">
+          <svg id="svg-framework" viewBox="30 30 1580 820" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive five-stage G-Skill framework matching Paper Figure 2">
+  <defs>
+    <marker id="fw-arr-065f46" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="8.8" markerHeight="8.8" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#065F46"/></marker>
+    <marker id="fw-arr-sm-065f46" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#065F46"/></marker>
+    <marker id="fw-arr-475569" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="8.8" markerHeight="8.8" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#475569"/></marker>
+    <marker id="fw-arr-sm-475569" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#475569"/></marker>
+    <marker id="fw-arr-64748b" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="8.8" markerHeight="8.8" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#64748B"/></marker>
+    <marker id="fw-arr-sm-64748b" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#64748B"/></marker>
+    <marker id="fw-arr-6801ca" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="8.8" markerHeight="8.8" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#6801CA"/></marker>
+    <marker id="fw-arr-sm-6801ca" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#6801CA"/></marker>
+    <marker id="fw-arr-f56301" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="8.8" markerHeight="8.8" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#F56301"/></marker>
+    <marker id="fw-arr-sm-f56301" viewBox="0 0 10 10" refX="8.6" refY="5" markerUnits="userSpaceOnUse" markerWidth="6.5" markerHeight="6.5" orient="auto"><path d="M 0 1.4 L 9.2 5 L 0 8.6 L 2.2 5 z" fill="#F56301"/></marker>
+  </defs>
+  <g id="fw-legend">
+    <rect x="40.0" y="40.0" width="460.0" height="130.0" rx="11.7" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.5"/>
+    <ellipse cx="85.0" cy="75.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <text x="104.0" y="81.8" text-anchor="start" class="svg-display" font-size="20.0" font-weight="700" fill="#1E293B">State</text>
+    <path d="M 190.0 75.0 L 228.6 75.0" fill="none" stroke="#475569" stroke-width="2.0" marker-end="url(#fw-arr-475569)"/>
+    <text x="234.0" y="81.8" text-anchor="start" class="svg-display" font-size="20.0" font-weight="700" fill="#1E293B">Action</text>
+    <g opacity="1.00"><path d="M 330.0 74.5 L 356.8 74.5" fill="none" stroke="#94A3B8" stroke-width="11.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="370.0,74.5 355.6,87.5 355.6,61.5" fill="#94A3B8"/></g><path d="M 330.0 74.5 L 370.0 74.5" fill="none" stroke="none" />
+    <text x="374.0" y="81.8" text-anchor="start" class="svg-display" font-size="20.0" font-weight="700" fill="#1E293B">Data flow</text>
+    <rect x="70.0" y="120.0" width="30.0" height="30.0" rx="2.4" fill="#EFF6FF" stroke="#2E87EE" stroke-width="2.0"/>
+    <rect x="125.0" y="120.0" width="30.0" height="30.0" rx="2.4" fill="#FFF3E8" stroke="#F56301" stroke-width="2.0"/>
+    <rect x="180.0" y="120.0" width="30.0" height="30.0" rx="2.4" fill="#F5EEFF" stroke="#6801CA" stroke-width="2.0"/>
+    <rect x="235.0" y="120.0" width="30.0" height="30.0" rx="2.4" fill="#ECFDF5" stroke="#0D9488" stroke-width="2.0"/>
+    <rect x="290.0" y="120.0" width="30.0" height="30.0" rx="2.4" fill="#FEF2F2" stroke="#F87171" stroke-width="2.0"/>
+    <text x="406.0" y="141.8" text-anchor="middle" class="svg-display" font-size="20.0" font-weight="700" fill="#1E293B">Stage Colors</text>
+    <path d="M 40.0 105.0 L 500.0 105.0" fill="none" stroke="#CBD5E1" stroke-width="1.0"/>
+  </g>
+  <g id="fw-stage-5" class="stage-group" data-stage="5" role="button" tabindex="0" aria-label="Stage 5: Agentic RL Loop" style="cursor:pointer;">
+    <rect x="40.0" y="640.0" width="1560.0" height="200.0" rx="24.0" fill="#FEF2F2" stroke="#F87171" stroke-width="2.0" fill-opacity="0.85" stroke-opacity="0.85"/>
+    <text x="114.0" y="814.5" text-anchor="start" class="svg-display" font-size="28.0" font-weight="700" fill="#B91C1C">Agentic RL Loop</text>
+    <ellipse cx="85.0" cy="805.0" rx="25.0" ry="25.0" fill="#B91C1C" stroke="none" stroke-width="1.5"/><text x="85.0" y="816.2" text-anchor="middle" class="svg-display" font-size="32.0" font-weight="700" fill="#FFFFFF">5</text>
+    <rect x="80.0" y="660.0" width="240.0" height="110.0" rx="8.8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <text x="200.0" y="687.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="#B91C1C">New Trajectory</text>
+    <path d="M 150.0 715.0 L 168.6 715.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="135.0" cy="715.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 200.0 715.0 L 218.6 715.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="185.0" cy="715.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <ellipse cx="235.0" cy="715.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <svg x="259.0" y="701.0" width="28.0" height="28.0" viewBox="0 0 24 24" overflow="visible"><circle cx="5.80" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="18.20" cy="12.00" r="1.85" fill="#1E293B"/></svg>
+    <rect x="820.0" y="660.0" width="200.0" height="160.0" rx="12.8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <rect x="450.0" y="660.0" width="220.0" height="160.0" rx="12.8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <g class="fw-globe"><svg x="510.0" y="670.0" width="100.0" height="100.0" viewBox="0 0 1254 1254" overflow="visible"><path fill="#064684" fill-rule="evenodd" d="M611 85 L563 89 L508 99 L447 117 L396 138 L354 160 L309 189 L260 228 L227 260 L192 301 L165 339 L137 388 L115 437 L98 489 L88 532 L80 590 L78 649 L81 700 L89 749 L102 798 L122 850 L146 898 L172 940 L212 992 L244 1026 L280 1058 L327 1092 L368 1116 L421 1140 L477 1158 L537 1170 L594 1175 L638 1175 L695 1170 L734 1163 L784 1150 L833 1132 L888 1105 L934 1076 L978 1042 L1013 1009 L1045 973 L1084 919 L1102 889 L1129 833 L1147 782 L1161 723 L1168 660 L1168 606 L1162 549 L1152 500 L1138 453 L1115 398 L1089 350 L1058 304 L1025 264 L986 225 L946 192 L898 160 L845 132 L803 115 L768 104 L707 91 L663 86 Z"/><circle cx="622" cy="625" r="505" fill="#119AF0"/><path fill="#AEF37B" fill-rule="evenodd" d="M995 865 L987 864 L977 868 L960 886 L954 898 L951 909 L951 919 L955 926 L959 928 L970 926 L982 916 L992 902 L1000 882 L1000 871 Z M356 754 L339 763 L331 773 L329 780 L328 800 L307 841 L307 866 L312 878 L320 889 L357 922 L367 934 L375 948 L379 959 L382 976 L385 1029 L391 1048 L399 1065 L409 1079 L427 1094 L443 1101 L457 1102 L463 1095 L462 1086 L457 1075 L454 1060 L457 1041 L467 1025 L480 1012 L502 973 L512 963 L524 955 L536 941 L547 909 L566 871 L568 860 L566 847 L562 839 L553 830 L543 824 L527 818 L491 809 L475 801 L441 771 L424 760 L408 754 L393 751 L370 751 Z M739 524 L716 532 L686 549 L672 560 L649 586 L635 611 L625 641 L623 654 L625 684 L629 697 L636 710 L648 724 L659 732 L675 739 L691 742 L705 741 L726 736 L738 737 L749 742 L760 753 L766 765 L776 795 L790 822 L797 846 L798 875 L794 914 L796 930 L801 946 L815 974 L827 992 L840 1002 L854 1004 L868 998 L873 994 L891 973 L903 953 L917 922 L933 897 L940 880 L943 834 L952 800 L966 772 L991 742 L1001 727 L1006 713 L1006 705 L1003 698 L995 691 L968 685 L955 678 L942 666 L925 638 L904 587 L893 570 L881 558 L862 550 L843 550 L827 553 L805 552 L793 547 L779 533 L765 524 Z M691 343 L679 345 L672 353 L668 366 L668 379 L670 386 L677 395 L684 398 L694 395 L700 389 L707 373 L707 361 L704 353 L698 346 Z M325 315 L301 316 L278 322 L271 328 L269 335 L274 343 L285 349 L284 352 L267 356 L246 356 L238 354 L218 355 L203 366 L186 388 L172 414 L167 434 L170 447 L183 463 L184 477 L173 505 L151 551 L145 568 L141 587 L141 607 L145 622 L150 632 L160 644 L181 658 L191 668 L198 682 L203 701 L212 717 L229 732 L268 747 L275 752 L295 773 L306 779 L312 780 L321 778 L325 771 L322 767 L313 763 L305 755 L295 731 L287 723 L280 719 L255 712 L245 701 L243 687 L247 673 L250 668 L263 656 L281 651 L298 653 L317 664 L327 663 L333 655 L339 620 L347 606 L373 575 L378 565 L382 546 L386 537 L396 526 L420 513 L428 502 L427 488 L423 481 L414 472 L380 444 L349 424 L334 423 L325 430 L322 437 L321 465 L311 478 L303 482 L290 482 L282 479 L270 468 L263 457 L249 442 L246 434 L246 426 L254 409 L285 381 L297 364 L306 355 L315 350 L326 349 L335 355 L338 365 L338 382 L344 393 L351 397 L360 398 L368 395 L373 390 L376 382 L376 376 L371 364 L368 346 L360 331 L349 322 L337 317 Z M660 287 L654 284 L641 285 L633 289 L622 300 L616 314 L618 326 L622 331 L629 335 L639 335 L648 331 L654 326 L661 317 L666 306 L666 296 Z M809 208 L797 217 L780 237 L751 282 L744 296 L744 305 L747 311 L754 316 L766 320 L773 327 L775 336 L771 346 L731 385 L710 394 L702 401 L698 409 L699 431 L696 438 L687 446 L671 452 L660 466 L658 472 L658 488 L662 499 L671 510 L679 515 L685 517 L698 516 L707 511 L715 503 L728 483 L738 472 L745 467 L758 462 L774 462 L790 469 L812 485 L819 488 L828 488 L834 486 L843 479 L860 454 L867 447 L877 442 L894 443 L903 448 L910 456 L914 467 L913 476 L908 477 L896 474 L880 473 L874 475 L870 479 L869 487 L871 491 L879 498 L907 509 L904 523 L904 540 L907 550 L931 589 L945 622 L957 642 L971 651 L986 651 L1002 643 L1016 629 L1019 623 L1020 615 L1015 604 L989 589 L983 583 L980 576 L980 571 L985 564 L989 562 L1001 562 L1012 566 L1033 578 L1050 584 L1068 594 L1079 605 L1087 619 L1094 651 L1097 654 L1103 653 L1108 642 L1112 620 L1113 581 L1109 536 L1102 492 L1083 421 L1066 385 L1045 349 L1020 313 L988 275 L952 240 L908 210 L884 199 L869 195 L845 195 L820 202 Z M619 173 L609 168 L585 166 L566 169 L525 180 L486 193 L459 207 L450 209 L449 211 L393 233 L370 246 L369 252 L372 255 L386 258 L398 263 L415 278 L420 287 L424 307 L419 340 L420 364 L427 385 L434 396 L442 404 L454 410 L466 410 L477 404 L484 396 L490 385 L499 348 L510 327 L524 314 L568 294 L586 278 L599 255 L609 211 L623 188 L624 182 Z"/></svg></g>
+    <g class="fw-robot"><svg x="870.0" y="670.0" width="100.0" height="100.0" viewBox="0 0 1254 1254" overflow="visible"><path fill="#091b31" fill-rule="evenodd" d="M582 128 L566 136 L550 147 L532 166 L524 179 L516 198 L512 219 L512 238 L514 251 L519 267 L527 282 L538 297 L553 311 L566 320 L598 333 L598 416 L445 418 L390 425 L353 434 L322 445 L290 461 L260 482 L225 517 L212 535 L195 567 L181 611 L175 653 L137 655 L114 661 L98 669 L84 679 L68 696 L61 707 L51 730 L47 756 L47 862 L53 890 L66 915 L83 933 L97 943 L109 949 L135 956 L176 956 L178 959 L183 984 L192 1009 L211 1042 L230 1064 L258 1087 L273 1096 L298 1108 L330 1118 L371 1124 L855 1124 L906 1120 L933 1114 L959 1105 L986 1091 L1007 1076 L1030 1054 L1039 1043 L1051 1025 L1062 1002 L1070 978 L1075 956 L1118 956 L1142 950 L1155 944 L1167 936 L1177 927 L1189 912 L1202 884 L1206 859 L1206 755 L1203 735 L1199 722 L1185 696 L1168 678 L1155 669 L1139 661 L1117 655 L1074 653 L1070 626 L1060 589 L1052 568 L1036 536 L1021 514 L993 484 L958 459 L928 444 L897 433 L870 426 L835 420 L799 417 L656 417 L655 333 L669 328 L696 313 L715 295 L727 278 L737 255 L740 239 L740 215 L736 195 L728 177 L714 157 L696 141 L677 130 L660 124 L639 120 L609 121 Z"/><path fill="#88B2DA" fill-rule="evenodd" d="M1080 687 L1080 924 L1114 924 L1131 919 L1148 909 L1162 893 L1170 875 L1173 858 L1172 747 L1168 732 L1160 717 L1147 703 L1137 696 L1126 691 L1110 687 Z M143 687 L124 692 L107 702 L95 714 L85 731 L81 744 L79 764 L80 863 L83 877 L88 889 L94 898 L110 913 L134 923 L169 925 L169 687 Z"/><path fill="#E8F1F8" fill-rule="evenodd" d="M768 742 L759 741 L752 745 L747 751 L743 761 L743 768 L746 773 L756 774 L765 766 L771 751 Z M469 741 L459 742 L450 750 L445 762 L445 767 L448 773 L458 774 L463 771 L470 762 L473 753 L473 746 Z M238 558 L226 581 L217 605 L211 631 L208 653 L206 691 L206 870 L208 930 L215 971 L221 989 L233 1013 L245 1030 L258 1044 L271 1055 L291 1068 L305 1075 L333 1085 L356 1090 L390 1093 L870 1092 L917 1084 L938 1077 L959 1067 L989 1046 L1007 1027 L1020 1008 L1028 992 L1035 972 L1039 956 L1043 925 L1044 710 L1039 643 L1033 613 L1025 588 L1015 566 L1006 551 L990 530 L971 511 L937 487 L910 474 L887 466 L857 459 L826 455 L459 454 L424 456 L395 460 L364 467 L343 474 L314 487 L290 502 L275 514 L258 531 Z M304 697 L313 677 L321 664 L334 648 L348 635 L363 624 L381 614 L404 605 L424 600 L450 597 L511 596 L785 596 L818 598 L843 603 L874 615 L892 626 L908 639 L929 664 L944 694 L952 725 L955 765 L954 846 L952 864 L947 885 L939 906 L931 920 L920 935 L902 953 L888 963 L869 973 L835 983 L820 985 L776 986 L448 986 L424 984 L397 978 L365 964 L345 950 L328 933 L317 918 L310 906 L301 883 L296 858 L294 832 L294 760 L297 724 Z"/><path fill="#0B1C30" fill-rule="evenodd" d="M309 688 L302 708 L298 727 L295 776 L296 844 L298 863 L303 885 L317 916 L326 929 L342 946 L364 962 L395 976 L414 981 L436 984 L815 984 L839 981 L868 972 L889 961 L905 949 L917 937 L929 921 L939 903 L946 884 L951 861 L953 840 L953 747 L951 727 L945 701 L930 668 L917 650 L902 635 L879 619 L845 605 L823 600 L805 598 L738 597 L462 598 L431 600 L396 609 L370 621 L356 630 L330 654 L321 666 Z"/><path fill="#1C2C3F" fill-rule="evenodd" d="M329 695 L321 720 L317 749 L317 840 L322 874 L335 905 L356 930 L375 944 L391 952 L411 959 L436 963 L815 963 L833 961 L859 953 L878 943 L891 933 L911 910 L919 896 L925 880 L930 857 L932 836 L932 751 L927 716 L921 697 L908 673 L888 651 L868 637 L839 625 L805 619 L738 618 L462 619 L432 621 L395 632 L370 646 L346 668 Z"/><path fill="#F32D32" fill-rule="evenodd" d="M612 153 L597 157 L586 162 L575 169 L560 184 L551 200 L547 213 L547 243 L551 256 L559 270 L571 283 L579 289 L592 296 L609 301 L643 301 L657 297 L671 290 L682 282 L692 271 L700 258 L706 240 L707 220 L702 200 L691 181 L680 170 L670 163 L657 157 L642 153 Z"/><path fill="#50E8F1" fill-rule="evenodd" d="M553 867 L553 875 L555 881 L569 897 L584 906 L609 913 L640 913 L667 905 L680 897 L691 886 L696 875 L696 867 L693 860 L684 854 L674 854 L670 856 L655 872 L645 877 L633 880 L616 880 L601 876 L590 869 L584 861 L575 854 L565 854 L560 856 L556 860 Z M768 723 L759 725 L749 730 L739 739 L734 746 L729 756 L726 767 L725 791 L731 813 L744 830 L761 839 L781 840 L791 837 L798 833 L809 823 L817 809 L821 795 L821 769 L817 754 L813 746 L801 732 L788 725 L780 723 Z M468 723 L460 725 L450 730 L440 739 L433 749 L426 770 L426 796 L430 810 L436 821 L442 828 L450 834 L461 839 L481 840 L489 838 L501 831 L513 817 L521 797 L522 772 L516 750 L508 738 L502 732 L486 724 Z"/></svg></g>
+    <rect x="1170.0" y="660.0" width="410.0" height="160.0" rx="12.8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <text x="560.0" y="797.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="#1E293B">Environment</text>
+    <text x="920.0" y="797.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="#1E293B">Policy</text>
+    <g opacity="0.65"><path d="M 1170.0 756.0 L 1031.4 755.3" fill="none" stroke="#F87171" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1019.8,755.2 1032.5,742.8 1032.3,767.8" fill="#F87171"/></g><path d="M 1170.0 756.0 L 1019.8 755.2" fill="none" stroke="none" id="fw-flow-10" class="fw-flow-path" data-src-stage="5" data-tgt-stage="5" data-color="#F87171"/>
+    <g opacity="0.65"><path d="M 820.4 723.4 L 681.0 723.8" fill="none" stroke="#F87171" stroke-width="8.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="670.7,723.8 681.8,713.3 681.9,734.3" fill="#F87171"/></g><path d="M 820.4 723.4 L 670.7 723.8" fill="none" stroke="none" id="fw-flow-11" class="fw-flow-path" data-src-stage="5" data-tgt-stage="5" data-color="#F87171"/>
+    <g opacity="0.65"><path d="M 670.7 756.5 L 809.3 755.7" fill="none" stroke="#F87171" stroke-width="8.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="819.6,755.7 808.5,766.2 808.3,745.2" fill="#F87171"/></g><path d="M 670.7 756.5 L 819.6 755.7" fill="none" stroke="none" id="fw-flow-12" class="fw-flow-path" data-src-stage="5" data-tgt-stage="5" data-color="#F87171"/>
+    <g opacity="0.65"><path d="M 450.9 714.6 L 331.6 715.0" fill="none" stroke="#F87171" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="320.0,715.0 332.6,702.5 332.6,727.5" fill="#F87171"/></g><path d="M 450.9 714.6 L 320.0 715.0" fill="none" stroke="none" id="fw-flow-13" class="fw-flow-path" data-src-stage="5" data-tgt-stage="5" data-color="#F87171"/>
+    <text x="745.0" y="711.8" text-anchor="middle" class="svg-serif" font-size="20.0" font-weight="700" fill="#1E293B">action</text>
+    <text x="745.0" y="781.8" text-anchor="middle" class="svg-serif" font-size="20.0" font-weight="700" fill="#1E293B">observation</text>
+    <text x="1095.0" y="781.8" text-anchor="middle" class="svg-serif" font-size="20.0" font-weight="700" fill="#1E293B">retrieve</text>
+    <text x="385.0" y="701.8" text-anchor="middle" class="svg-serif" font-size="20.0" font-weight="700" fill="#1E293B">rollout</text>
+    <text x="1375.0" y="690.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="#1E293B">Skill Bank</text>
+    <rect x="1380.0" y="710.0" width="190.0" height="100.0" rx="8.0" fill="#F5EEFF" stroke="#6801CA" stroke-width="1.0" stroke-dasharray="8 8" stroke-opacity="0.55"/>
+    <rect x="1180.0" y="710.0" width="190.0" height="100.0" rx="8.0" fill="#FFF3E8" stroke="#F56301" stroke-width="1.0" stroke-dasharray="8 8" stroke-opacity="0.60"/>
+    <g class="fw-flame"><svg x="980.0" y="670.0" width="30.0" height="30.0" viewBox="0 -0.000030517578125 1024 1024.0000305175781" overflow="visible"><path d="M772.252 332.8l-76.8 76.8s0-307.2-256-409.6c0 0-25.6 281.6-153.6 384-128 102.4-384 409.6 128 640 0 0-256-281.6 76.8-486.4 0 0-25.6 102.4 102.4 204.8s0 281.6 0 281.6 614.4-153.6 179.2-691.2z" fill="#F56301"/></svg></g>
+    <g class="fw-flame"><svg x="1540.0" y="670.0" width="30.0" height="30.0" viewBox="0 -0.000030517578125 1024 1024.0000305175781" overflow="visible"><path d="M772.252 332.8l-76.8 76.8s0-307.2-256-409.6c0 0-25.6 281.6-153.6 384-128 102.4-384 409.6 128 640 0 0-256-281.6 76.8-486.4 0 0-25.6 102.4 102.4 204.8s0 281.6 0 281.6 614.4-153.6 179.2-691.2z" fill="#F56301"/></svg></g>
+    <text x="1275.0" y="726.1" text-anchor="middle" class="svg-display" font-size="18.0" font-weight="700" fill="rgb(245, 99, 1)">Task Skill</text>
+    <text x="1475.0" y="726.1" text-anchor="middle" class="svg-display" font-size="18.0" font-weight="700" fill="rgb(104, 1, 202)">Step Skill</text>
+    <rect x="1190.0" y="730.0" width="170.0" height="70.0" rx="5.6" fill="#FFFFFF" stroke="none" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <rect x="1390.0" y="730.0" width="170.0" height="70.0" rx="5.6" fill="#FFFFFF" stroke="none" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <path d="M 1225.0 750.0 L 1243.6 750.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1215.0" cy="750.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <path d="M 1265.0 750.0 L 1283.6 750.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1255.0" cy="750.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <ellipse cx="1295.0" cy="750.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <path d="M 1305.0 750.0 L 1323.6 750.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1335.0" cy="750.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <path d="M 1225.0 780.0 L 1243.6 780.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1215.0" cy="780.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <path d="M 1265.0 780.0 L 1283.6 780.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1255.0" cy="780.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <ellipse cx="1295.0" cy="780.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <path d="M 1305.0 780.0 L 1323.6 780.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1335.0" cy="780.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <path d="M 1414.2 760.8 L 1429.6 750.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1410.0" cy="765.0" rx="6.0" ry="6.0" fill="#6801CA" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.38"/>
+    <path d="M 1414.2 769.2 L 1429.6 780.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1435.0" cy="785.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1416.0 765.0 L 1432.6 765.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1440.0" cy="765.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1435.0" cy="745.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1469.2 760.8 L 1484.6 750.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1465.0" cy="765.0" rx="6.0" ry="6.0" fill="#6801CA" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.38"/>
+    <path d="M 1469.2 769.2 L 1484.6 780.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1490.0" cy="785.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1471.0 765.0 L 1487.6 765.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1495.0" cy="765.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1490.0" cy="745.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1524.2 760.8 L 1539.6 750.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1520.0" cy="765.0" rx="6.0" ry="6.0" fill="#6801CA" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.38"/>
+    <path d="M 1524.2 769.2 L 1539.6 780.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1545.0" cy="785.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1526.0 765.0 L 1542.6 765.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1550.0" cy="765.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1545.0" cy="745.0" rx="6.0" ry="6.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <svg x="186.0" y="736.0" width="28.0" height="28.0" viewBox="0 0 24 24" overflow="visible"><circle cx="12.00" cy="5.80" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="18.20" r="1.85" fill="#1E293B"/></svg>
+  </g>
+  <g id="fw-connectors-mid">
+    <g class="fw-conn-item stage-group" data-src-stage="2" data-tgt-stage="5"><g opacity="0.45"><path d="M 1091.0 320.0 L 1091.0 674.3 Q 1091.0 684.3 1101.0 684.3 L 1154.1 684.3" fill="none" stroke="#F56301" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1169.6,684.3 1152.8,698.7 1152.8,669.9" fill="#F56301"/></g><path d="M 1091.0 320.0 L 1091.0 674.3 Q 1091.0 684.3 1101.0 684.3 L 1169.6 684.3" fill="none" stroke="none" id="fw-flow-1" class="fw-flow-path" data-src-stage="2" data-tgt-stage="5" data-color="#F56301"/></g>
+    <g class="fw-conn-item stage-group" data-src-stage="3" data-tgt-stage="5"><g opacity="0.42"><path d="M 1075.6 618.1 L 1075.6 705.4 Q 1075.6 715.4 1085.6 715.4 L 1154.5 715.4" fill="none" stroke="#6801CA" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1170.0,715.4 1153.2,729.8 1153.2,701.0" fill="#6801CA"/></g><path d="M 1075.6 618.1 L 1075.6 705.4 Q 1075.6 715.4 1085.6 715.4 L 1170.0 715.4" fill="none" stroke="none" id="fw-flow-9" class="fw-flow-path" data-src-stage="3" data-tgt-stage="5" data-color="#6801CA"/></g>
+  </g>
+  <g id="fw-stage-1" class="stage-group" data-stage="1" role="button" tabindex="0" aria-label="Stage 1: Trajectory Aggregation" style="cursor:pointer;">
+    <rect x="40.0" y="180.0" width="460.0" height="450.0" rx="18.0" fill="#EFF6FF" stroke="#2E87EE" stroke-width="2.0" fill-opacity="0.75" stroke-opacity="0.65"/>
+    <rect x="60.0" y="330.0" width="210.0" height="290.0" rx="16.8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <text x="165.0" y="357.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="#2e87ee">Trajectory</text>
+    <text x="114.0" y="224.5" text-anchor="start" class="svg-display" font-size="28.0" font-weight="700" fill="rgb(46, 135, 238)">Trajectory Aggregation</text>
+    <ellipse cx="85.0" cy="215.0" rx="25.0" ry="25.0" fill="#2E87EE" stroke="none" stroke-width="1.5"/><text x="85.0" y="226.2" text-anchor="middle" class="svg-display" font-size="32.0" font-weight="700" fill="#FFFFFF">1</text>
+    <rect x="300.0" y="250.0" width="180.0" height="370.0" rx="14.4" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <path d="M 379.4 330.6 L 346.1 359.1" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 400.6 330.6 L 433.9 359.1" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="390.0" cy="320.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <text x="390.0" y="277.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="#2e87ee">Graph</text>
+    <path d="M 345.0 390.0 L 363.5 413.3" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="345.0" cy="375.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 385.6 414.4 L 423.3 386.4" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 435.0 390.0 L 454.6 458.7" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="435.0" cy="375.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 364.4 435.6 L 336.6 463.4" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="375.0" cy="425.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 455.0 490.0 L 436.0 509.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="455.0" cy="475.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 440.0 475.0 L 341.4 475.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 325.0 490.0 L 353.3 513.5" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="325.0" cy="475.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 444.4 485.6 L 376.9 513.9" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 365.0 540.0 L 389.0 564.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="365.0" cy="525.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <ellipse cx="435.0" cy="525.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <ellipse cx="390.0" cy="580.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <g opacity="0.42"><path d="M 165.0 330.0 L 165.0 300.0 Q 165.0 290.0 175.0 290.0 L 286.9 290.0" fill="none" stroke="#2E87EE" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="302.3,290.0 285.5,304.4 285.5,275.6" fill="#2E87EE"/></g><path d="M 165.0 330.0 L 165.0 300.0 Q 165.0 290.0 175.0 290.0 L 302.3 290.0" fill="none" stroke="none" id="fw-flow-2" class="fw-flow-path" data-src-stage="1" data-tgt-stage="1" data-color="#2E87EE"/>
+    <text x="220.0" y="269.8" text-anchor="middle" class="svg-serif" font-size="20.0" font-weight="700" fill="#1E293B">aggregate</text>
+    <path d="M 110.0 545.0 L 128.6 545.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="95.0" cy="545.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 160.0 545.0 L 178.6 545.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="145.0" cy="545.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <ellipse cx="195.0" cy="545.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <svg x="219.0" y="531.0" width="28.0" height="28.0" viewBox="0 0 24 24" overflow="visible"><circle cx="5.80" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="18.20" cy="12.00" r="1.85" fill="#1E293B"/></svg>
+    <path d="M 110.0 445.0 L 128.6 445.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="95.0" cy="445.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 160.0 445.0 L 178.6 445.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="145.0" cy="445.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <ellipse cx="195.0" cy="445.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <svg x="219.0" y="431.0" width="28.0" height="28.0" viewBox="0 0 24 24" overflow="visible"><circle cx="5.80" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="18.20" cy="12.00" r="1.85" fill="#1E293B"/></svg>
+    <path d="M 110.0 495.0 L 128.6 495.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="95.0" cy="495.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 160.0 495.0 L 178.6 495.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="145.0" cy="495.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <ellipse cx="195.0" cy="495.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <svg x="219.0" y="481.0" width="28.0" height="28.0" viewBox="0 0 24 24" overflow="visible"><circle cx="5.80" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="18.20" cy="12.00" r="1.85" fill="#1E293B"/></svg>
+    <path d="M 110.0 395.0 L 128.6 395.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="95.0" cy="395.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <path d="M 160.0 395.0 L 178.6 395.0" fill="none" stroke="#64748B" stroke-width="2.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="145.0" cy="395.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <ellipse cx="195.0" cy="395.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0"/>
+    <svg x="219.0" y="381.0" width="28.0" height="28.0" viewBox="0 0 24 24" overflow="visible"><circle cx="5.80" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="18.20" cy="12.00" r="1.85" fill="#1E293B"/></svg>
+    <svg x="151.0" y="576.0" width="28.0" height="28.0" viewBox="0 0 24 24" overflow="visible"><circle cx="12.00" cy="5.80" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="12.00" r="1.85" fill="#1E293B"/><circle cx="12.00" cy="18.20" r="1.85" fill="#1E293B"/></svg>
+  </g>
+  <g id="fw-stage-2" class="stage-group" data-stage="2" role="button" tabindex="0" aria-label="Stage 2: Task Skill Extraction" style="cursor:pointer;">
+    <rect x="510.0" y="40.0" width="630.0" height="290.0" rx="11.6" fill="#FFF3E8" stroke="#F56301" stroke-width="2.0" fill-opacity="0.55" stroke-opacity="0.65"/>
+    <text x="584.0" y="84.5" text-anchor="start" class="svg-display" font-size="28.0" font-weight="700" fill="rgb(245, 99, 1)">Task Skill Extraction</text>
+    <ellipse cx="555.0" cy="75.0" rx="25.0" ry="25.0" fill="#F56301" stroke="none" stroke-width="1.5"/><text x="555.0" y="86.2" text-anchor="middle" class="svg-display" font-size="32.0" font-weight="700" fill="#FFFFFF">2</text>
+    <rect x="530.0" y="110.0" width="260.0" height="210.0" rx="16.8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <path d="M 645.0 140.0 L 606.9 153.9" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 675.0 140.0 L 703.1 153.8" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-f56301)"/>
+    <ellipse cx="660.0" cy="140.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="1"/>
+    <path d="M 605.6 175.6 L 628.7 184.5" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="595.0" cy="165.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0" opacity="0.50"/>
+    <path d="M 660.0 185.0 L 703.0 175.9" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 730.0 165.0 L 763.9 189.2" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-f56301)"/>
+    <ellipse cx="715.0" cy="165.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="2"/>
+    <path d="M 634.4 195.6 L 566.9 223.9" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="645.0" cy="185.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0" opacity="0.50"/>
+    <path d="M 765.0 220.0 L 746.3 253.2" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="765.0" cy="205.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="3"/>
+    <path d="M 750.0 205.0 L 571.4 234.8" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 565.6 245.6 L 588.9 264.1" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="555.0" cy="235.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0" opacity="0.50"/>
+    <path d="M 754.4 215.6 L 617.0 254.0" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-f56301)"/>
+    <path d="M 615.6 275.6 L 643.7 289.4" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-f56301)"/>
+    <ellipse cx="605.0" cy="265.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="4"/>
+    <ellipse cx="735.0" cy="265.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0" opacity="0.50"/>
+    <ellipse cx="660.0" cy="290.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="5"/>
+    <rect x="830.0" y="110.0" width="290.0" height="210.0" rx="16.8" fill="#FFF3E8" stroke="#F56301" stroke-width="1.0" stroke-dasharray="8 8" stroke-opacity="0.60"/>
+    <rect x="840.0" y="152.0" width="270.0" height="158.0" rx="12.6" fill="#FFFFFF" stroke="none" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <text x="975.0" y="138.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="rgb(245, 99, 1)">Task Skill</text>
+    <g opacity="0.45"><path d="M 790.0 215.0 L 813.3 215.0" fill="none" stroke="#F56301" stroke-width="16.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="830.0,215.0 811.8,233.2 811.8,196.8" fill="#F56301"/></g><path d="M 790.0 215.0 L 830.0 215.0" fill="none" stroke="none" id="fw-flow-5" class="fw-flow-path" data-src-stage="2" data-tgt-stage="2" data-color="#F56301"/>
+    <path d="M 885.0 246.0 L 908.6 246.0" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="870.0" cy="246.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="6"/>
+    <path d="M 940.0 246.0 L 958.6 246.0" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="925.0" cy="246.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="7"/>
+    <ellipse cx="975.0" cy="246.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="8"/>
+    <path d="M 990.0 246.0 L 1008.6 246.0" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <path d="M 1040.0 246.0 L 1063.6 246.0" fill="none" stroke="#F56301" stroke-width="2.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1025.0" cy="246.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="9"/>
+    <ellipse cx="1080.0" cy="246.0" rx="15.0" ry="15.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32" class="fw-short-node" data-idx="10"/>
+    <text x="975.0" y="209.8" text-anchor="middle" class="svg-serif" font-size="20.0" font-weight="700" fill="#1E293B">Shortest path</text>
+  </g>
+  <g id="fw-stage-3" class="stage-group" data-stage="3" role="button" tabindex="0" aria-label="Stage 3: Step Skill Construction" style="cursor:pointer;">
+    <rect x="510.0" y="340.0" width="630.0" height="290.0" rx="11.6" fill="#F5EEFF" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.55" stroke-opacity="0.65"/>
+    <text x="583.0" y="384.5" text-anchor="start" class="svg-display" font-size="28.0" font-weight="700" fill="#6801ca">Step Skill Construction</text>
+    <ellipse cx="555.0" cy="375.0" rx="25.0" ry="25.0" fill="#6801CA" stroke="none" stroke-width="1.5"/><text x="555.0" y="386.2" text-anchor="middle" class="svg-display" font-size="32.0" font-weight="700" fill="#FFFFFF">3</text>
+    <rect x="830.0" y="410.0" width="290.0" height="210.0" rx="16.8" fill="#F5EEFF" stroke="#6801CA" stroke-width="1.0" stroke-dasharray="8 8" stroke-opacity="0.55"/>
+    <rect x="530.0" y="410.0" width="260.0" height="210.0" rx="16.8" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <path d="M 645.0 440.0 L 606.9 453.9" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 675.0 440.0 L 703.1 453.8" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="660.0" cy="440.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0" opacity="0.50"/>
+    <path d="M 605.6 475.6 L 628.7 484.5" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="595.0" cy="465.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0" opacity="0.50"/>
+    <path d="M 660.0 485.0 L 703.0 475.9" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <path d="M 730.0 465.0 L 763.9 489.2" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="715.0" cy="465.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0" opacity="0.50"/>
+    <path d="M 634.4 495.6 L 566.9 523.9" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="645.0" cy="485.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0" opacity="0.50"/>
+    <path d="M 765.0 520.0 L 746.3 553.2" fill="none" stroke="#6801CA" stroke-width="2.0" marker-end="url(#fw-arr-6801ca)"/>
+    <ellipse cx="765.0" cy="505.0" rx="15.0" ry="15.0" fill="#6801CA" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.38" class="fw-step-pivot"/>
+    <path d="M 750.0 505.0 L 571.4 534.8" fill="none" stroke="#6801CA" stroke-width="2.0" marker-end="url(#fw-arr-6801ca)"/>
+    <path d="M 565.6 545.6 L 588.9 564.1" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="555.0" cy="535.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 754.4 515.6 L 617.0 554.0" fill="none" stroke="#6801CA" stroke-width="2.0" marker-end="url(#fw-arr-6801ca)"/>
+    <path d="M 615.6 575.6 L 643.7 589.4" fill="none" stroke="#64748B" stroke-width="2.0" opacity="0.50" marker-end="url(#fw-arr-64748b)"/>
+    <ellipse cx="605.0" cy="565.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="735.0" cy="565.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="660.0" cy="590.0" rx="15.0" ry="15.0" fill="#F8FAFC" stroke="#64748B" stroke-width="2.0" opacity="0.50"/>
+    <rect x="840.0" y="452.0" width="270.0" height="158.0" rx="12.6" fill="#FFFFFF" stroke="none" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <text x="975.0" y="438.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="rgb(104, 1, 202)">Step Skill</text>
+    <g opacity="0.42"><path d="M 790.0 515.0 L 813.3 515.0" fill="none" stroke="#6801CA" stroke-width="16.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="830.0,515.0 811.8,533.2 811.8,496.8" fill="#6801CA"/></g><path d="M 790.0 515.0 L 830.0 515.0" fill="none" stroke="none" id="fw-flow-14" class="fw-flow-path" data-src-stage="3" data-tgt-stage="3" data-color="#6801CA"/>
+    <path d="M 872.1 535.9 L 901.7 520.7" fill="none" stroke="#6801CA" stroke-width="2.0" marker-end="url(#fw-arr-6801ca)"/>
+    <ellipse cx="865.0" cy="543.0" rx="10.0" ry="10.0" fill="#6801CA" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.38" class="fw-step-pivot"/>
+    <path d="M 872.1 550.1 L 901.7 565.3" fill="none" stroke="#6801CA" stroke-width="2.0" marker-end="url(#fw-arr-6801ca)"/>
+    <ellipse cx="910.0" cy="573.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 875.0 543.0 L 908.6 543.0" fill="none" stroke="#6801CA" stroke-width="2.0" marker-end="url(#fw-arr-6801ca)"/>
+    <ellipse cx="920.0" cy="543.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="910.0" cy="513.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <text x="950.0" y="519.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">1</tspan></text>
+    <text x="950.0" y="549.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">2</tspan></text>
+    <text x="950.0" y="579.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">3</tspan></text>
+    <rect x="970.0" y="503.0" width="130.0" height="20.0" rx="1.6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <rect x="970.0" y="533.0" width="130.0" height="20.0" rx="1.6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <rect x="970.0" y="563.0" width="130.0" height="20.0" rx="1.6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <text x="1035.0" y="486.8" text-anchor="middle" class="svg-serif" font-size="20.0" font-weight="700" fill="#1E293B">Helpfulness</text>
+    <rect x="970.0" y="503.0" width="100.0" height="20.0" rx="1.6" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="100.0" data-idx="8"/>
+    <rect x="970.0" y="533.0" width="65.0" height="20.0" rx="1.6" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="65.0" data-idx="9"/>
+    <rect x="970.0" y="563.0" width="40.0" height="20.0" rx="1.6" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="40.0" data-idx="10"/>
+  </g>
+  <g id="fw-stage-4" class="stage-group" data-stage="4" role="button" tabindex="0" aria-label="Stage 4: Skill Evolution" style="cursor:pointer;">
+    <rect x="1150.0" y="40.0" width="450.0" height="590.0" rx="18.0" fill="#ECFDF5" stroke="#0D9488" stroke-width="2.0" fill-opacity="0.75" stroke-opacity="0.70"/>
+    <text x="1224.0" y="84.5" text-anchor="start" class="svg-display" font-size="28.0" font-weight="700" fill="#065F46">Skill Evolution</text>
+    <ellipse cx="1195.0" cy="75.0" rx="25.0" ry="25.0" fill="#065F46" stroke="none" stroke-width="1.5"/><text x="1195.0" y="86.2" text-anchor="middle" class="svg-display" font-size="32.0" font-weight="700" fill="#FFFFFF">4</text>
+    <rect x="1170.0" y="310.0" width="410.0" height="120.0" rx="9.6" fill="#FFF3E8" stroke="#F56301" stroke-width="1.0" stroke-dasharray="8 8" stroke-opacity="0.60"/>
+    <text x="1375.0" y="337.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="rgb(245, 99, 1)">Update Task Skill</text>
+    <rect x="1180.0" y="350.0" width="390.0" height="70.0" rx="5.6" fill="#FFFFFF" stroke="none" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <text x="1280.0" y="373.5" text-anchor="middle" class="svg-serif" font-size="19.0" font-weight="700" fill="#1E293B">Before</text>
+    <path d="M 1210.0 400.0 L 1228.6 400.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1200.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <path d="M 1250.0 400.0 L 1268.6 400.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1240.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <ellipse cx="1280.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <path d="M 1290.0 400.0 L 1308.6 400.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <path d="M 1330.0 400.0 L 1348.6 400.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1320.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <ellipse cx="1360.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <text x="1490.0" y="373.5" text-anchor="middle" class="svg-serif" font-size="19.0" font-weight="700" fill="#1E293B">After (shorter)</text>
+    <ellipse cx="1430.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <path d="M 1440.0 400.0 L 1458.6 400.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <path d="M 1480.0 400.0 L 1498.6 400.0" fill="none" stroke="#F56301" stroke-width="1.8" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1470.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <path d="M 1520.0 400.0 L 1538.6 400.0" fill="none" stroke="#F56301" stroke-width="1.0" marker-end="url(#fw-arr-sm-f56301)"/>
+    <ellipse cx="1510.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="1.0" fill-opacity="0.32"/>
+    <ellipse cx="1550.0" cy="400.0" rx="10.0" ry="10.0" fill="#F56301" stroke="#F56301" stroke-width="2.0" fill-opacity="0.32"/>
+    <g opacity="0.45"><path d="M 1380.0 384.5 L 1398.4 384.5" fill="none" stroke="#F56301" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1410.0,384.5 1397.4,397.0 1397.4,372.0" fill="#F56301"/></g><path d="M 1380.0 384.5 L 1410.0 384.5" fill="none" stroke="none" id="fw-flow-6" class="fw-flow-path" data-src-stage="4" data-tgt-stage="4" data-color="#F56301"/>
+    <rect x="1170.0" y="440.0" width="410.0" height="180.0" rx="14.4" fill="#F5EEFF" stroke="#6801CA" stroke-width="1.0" stroke-dasharray="8 8" stroke-opacity="0.55"/>
+    <text x="1375.0" y="467.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="rgb(104, 1, 202)">Update Step Skill</text>
+    <rect x="1180.0" y="480.0" width="170.0" height="130.0" rx="10.4" fill="#FFFFFF" stroke="none" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <path d="M 1207.1 550.9 L 1221.8 540.9" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1200.0" cy="558.0" rx="10.0" ry="10.0" fill="#6801CA" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.38"/>
+    <path d="M 1207.1 565.1 L 1221.8 575.1" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1230.0" cy="583.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1210.0 558.0 L 1228.6 558.0" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1240.0" cy="558.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1230.0" cy="533.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <text x="1270.0" y="539.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">1</tspan></text>
+    <text x="1270.0" y="564.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">2</tspan></text>
+    <text x="1270.0" y="589.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">3</tspan></text>
+    <rect x="1290.0" y="523.0" width="50.0" height="20.0" rx="1.6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <rect x="1290.0" y="548.0" width="50.0" height="20.0" rx="1.6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <rect x="1290.0" y="573.0" width="50.0" height="20.0" rx="1.6" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <text x="1265.0" y="503.5" text-anchor="middle" class="svg-serif" font-size="19.0" font-weight="700" fill="#1E293B">Before</text>
+    <rect x="1290.0" y="523.0" width="30.0" height="20.0" rx="1.6" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="30.0" data-idx="1"/>
+    <rect x="1290.0" y="548.0" width="20.0" height="20.0" rx="1.6" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="20.0" data-idx="2"/>
+    <rect x="1290.0" y="573.0" width="10.0" height="20.0" rx="0.8" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="10.0" data-idx="3"/>
+    <rect x="1400.0" y="480.0" width="170.0" height="130.0" rx="10.4" fill="#FFFFFF" stroke="none" stroke-width="1.2" stroke-dasharray="8 8"/>
+    <path d="M 1419.0 549.0 L 1441.5 531.2" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <path d="M 1425.4 564.4 L 1443.7 569.6" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1419.0" cy="558.0" rx="9.0" ry="9.0" fill="#6801CA" stroke="#6801CA" stroke-width="2.0" fill-opacity="0.38"/>
+    <path d="M 1420.4 566.9 L 1441.6 585.7" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1449.0" cy="593.0" rx="9.0" ry="9.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1425.4 551.6 L 1443.6 547.3" fill="none" stroke="#6801CA" stroke-width="1.0" marker-end="url(#fw-arr-sm-6801ca)"/>
+    <ellipse cx="1454.0" cy="547.0" rx="9.0" ry="9.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1449.0" cy="524.0" rx="9.0" ry="9.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <text x="1480.0" y="530.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">1</tspan></text>
+    <text x="1480.0" y="553.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">2</tspan></text>
+    <text x="1480.0" y="576.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">3</tspan></text>
+    <rect x="1500.0" y="515.0" width="60.0" height="18.0" rx="1.4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <rect x="1500.0" y="538.0" width="60.0" height="18.0" rx="1.4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <rect x="1500.0" y="561.0" width="60.0" height="18.0" rx="1.4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <text x="1485.0" y="503.5" text-anchor="middle" class="svg-serif" font-size="19.0" font-weight="700" fill="#1E293B">After (expanded)</text>
+    <rect x="1500.0" y="515.0" width="40.0" height="18.0" rx="1.4" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="40.0" data-idx="4"/>
+    <rect x="1500.0" y="538.0" width="30.0" height="18.0" rx="1.4" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="30.0" data-idx="5"/>
+    <rect x="1500.0" y="561.0" width="20.0" height="18.0" rx="1.4" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="20.0" data-idx="6"/>
+    <ellipse cx="1454.0" cy="570.0" rx="9.0" ry="9.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <text x="1480.0" y="599.5" text-anchor="middle" class="svg-serif" font-style="italic" font-size="19.0" fill="#1E293B">a<tspan dy="4" font-style="normal" font-size="13.7">4</tspan></text>
+    <rect x="1500.0" y="584.0" width="60.0" height="18.0" rx="1.4" fill="#F8FAFC" stroke="#64748B" stroke-width="1.2"/>
+    <rect x="1500.0" y="584.0" width="50.0" height="18.0" rx="1.4" fill="#6801CA" stroke="none" stroke-width="1.2" fill-opacity="0.38" class="fw-help-bar" data-base-w="50.0" data-idx="7"/>
+    <g opacity="0.42"><path d="M 1360.0 545.0 L 1378.4 545.0" fill="none" stroke="#6801CA" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1390.0,545.0 1377.4,557.5 1377.4,532.5" fill="#6801CA"/></g><path d="M 1360.0 545.0 L 1390.0 545.0" fill="none" stroke="none" id="fw-flow-7" class="fw-flow-path" data-src-stage="4" data-tgt-stage="4" data-color="#6801CA"/>
+    <rect x="1170.0" y="110.0" width="410.0" height="190.0" rx="15.2" fill="#ECFDF5" stroke="#0D9488" stroke-width="1.0" stroke-dasharray="8 8" stroke-opacity="0.65"/>
+    <rect x="1180.0" y="150.0" width="390.0" height="140.0" rx="11.2" fill="#FFFFFF" stroke="none" stroke-width="1.2"/>
+    <text x="1375.0" y="137.8" text-anchor="middle" class="svg-display" font-size="23.0" font-weight="700" fill="#065F46">Update Graph</text>
+    <g opacity="1.00"><rect x="1325.2" y="229.2" width="17.6" height="5.6" rx="1.5" fill="#0D9488" stroke="none" fill-opacity="0.35"/><rect x="1331.2" y="223.2" width="5.6" height="17.6" rx="1.5" fill="#0D9488" stroke="none" fill-opacity="0.35"/></g>
+    <g opacity="0.45"><path d="M 1400.0 232.0 L 1418.4 232.0" fill="none" stroke="#0D9488" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1430.0,232.0 1417.4,244.5 1417.4,219.5" fill="#0D9488"/></g><path d="M 1400.0 232.0 L 1430.0 232.0" fill="none" stroke="none" id="fw-flow-17" class="fw-flow-path" data-src-stage="4" data-tgt-stage="4" data-color="#0D9488"/>
+    <path d="M 1370.0 201.0 L 1370.0 213.6" fill="none" stroke="#065F46" stroke-width="1.0" marker-end="url(#fw-arr-sm-065f46)"/>
+    <ellipse cx="1370.0" cy="191.0" rx="10.0" ry="10.0" fill="#0D9488" stroke="#065F46" stroke-width="1.0" fill-opacity="0.35" class="fw-new-node"/>
+    <path d="M 1370.0 235.0 L 1370.0 247.6" fill="none" stroke="#065F46" stroke-width="1.0" marker-end="url(#fw-arr-sm-065f46)"/>
+    <ellipse cx="1370.0" cy="225.0" rx="10.0" ry="10.0" fill="#0D9488" stroke="#065F46" stroke-width="1.0" fill-opacity="0.35" class="fw-new-node"/>
+    <ellipse cx="1370.0" cy="259.0" rx="10.0" ry="10.0" fill="#0D9488" stroke="#065F46" stroke-width="1.0" fill-opacity="0.35" class="fw-new-node"/>
+    <path d="M 1237.0 191.0 L 1215.4 199.4" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1257.0 191.0 L 1268.8 199.1" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1247.0" cy="191.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1214.1 214.1 L 1228.5 215.8" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1207.0" cy="207.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1247.0 223.0 L 1268.6 214.6" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1287.0 207.0 L 1296.2 220.8" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1277.0" cy="207.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1227.0 223.0 L 1205.4 232.4" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1237.0" cy="223.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1297.0 242.0 L 1285.3 249.2" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1297.0" cy="232.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1287.0 232.0 L 1208.4 239.9" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1204.1 247.1 L 1209.1 253.8" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1197.0" cy="240.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1289.9 239.1 L 1225.4 254.6" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1224.1 269.1 L 1235.7 273.5" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1217.0" cy="262.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1277.0" cy="257.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1247.0" cy="274.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <text x="1247.5" y="173.5" text-anchor="middle" class="svg-serif" font-size="19.0" font-weight="700" fill="#1E293B">Old</text>
+    <path d="M 1493.0 191.0 L 1471.4 199.4" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1513.0 191.0 L 1524.8 199.1" fill="none" stroke="#065F46" stroke-width="1.0" marker-end="url(#fw-arr-sm-065f46)"/>
+    <ellipse cx="1503.0" cy="191.0" rx="10.0" ry="10.0" fill="#0D9488" stroke="#065F46" stroke-width="1.0" fill-opacity="0.35" class="fw-new-node"/>
+    <path d="M 1470.1 214.1 L 1484.5 215.8" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1463.0" cy="207.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1503.0 223.0 L 1524.6 214.6" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1543.0 207.0 L 1552.2 220.8" fill="none" stroke="#065F46" stroke-width="1.0" marker-end="url(#fw-arr-sm-065f46)"/>
+    <path d="M 1545.9 239.1 L 1511.2 266.1" fill="none" stroke="#065F46" stroke-width="1.0" marker-end="url(#fw-arr-sm-065f46)"/>
+    <ellipse cx="1533.0" cy="207.0" rx="10.0" ry="10.0" fill="#0D9488" stroke="#065F46" stroke-width="1.0" fill-opacity="0.35" class="fw-new-node"/>
+    <path d="M 1483.0 223.0 L 1461.4 232.4" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1493.0" cy="223.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1553.0 242.0 L 1553.0 248.6" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1553.0" cy="232.0" rx="10.0" ry="10.0" fill="#0D9488" stroke="#065F46" stroke-width="1.0" fill-opacity="0.35" class="fw-new-node"/>
+    <path d="M 1543.0 232.0 L 1464.4 239.9" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1460.1 247.1 L 1465.1 253.8" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1453.0" cy="240.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <path d="M 1545.9 239.1 L 1481.4 254.6" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <path d="M 1480.1 269.1 L 1491.7 273.5" fill="none" stroke="#64748B" stroke-width="1.0" marker-end="url(#fw-arr-sm-64748b)"/>
+    <ellipse cx="1473.0" cy="262.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1553.0" cy="260.0" rx="10.0" ry="10.0" fill="#F8FAFC" stroke="#64748B" stroke-width="1.0"/>
+    <ellipse cx="1503.0" cy="274.0" rx="10.0" ry="10.0" fill="#0D9488" stroke="#065F46" stroke-width="1.0" fill-opacity="0.35" class="fw-new-node"/>
+    <text x="1504.5" y="173.5" text-anchor="middle" class="svg-serif" font-size="19.0" font-weight="700" fill="#1E293B">Updated</text>
+    <text x="1370.0" y="173.5" text-anchor="middle" class="svg-serif" font-size="19.0" font-weight="700" fill="#1E293B">New Traj.</text>
+    <svg x="1361.0" y="270.5" width="18.0" height="18.0" viewBox="0 0 24 24" overflow="visible"><circle cx="12.00" cy="5.60" r="2.15" fill="#065F46"/><circle cx="12.00" cy="12.00" r="2.15" fill="#065F46"/><circle cx="12.00" cy="18.40" r="2.15" fill="#065F46"/></svg>
+  </g>
+  <g id="fw-connectors-front">
+    <g class="fw-conn-item stage-group" data-src-stage="1" data-tgt-stage="2"><g opacity="0.42"><path d="M 480.9 283.7 L 513.5 284.5" fill="none" stroke="#2E87EE" stroke-width="16.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="530.3,284.9 511.6,302.7 512.5,266.3" fill="#2E87EE"/></g><path d="M 480.9 283.7 L 530.3 284.9" fill="none" stroke="none" id="fw-flow-3" class="fw-flow-path" data-src-stage="1" data-tgt-stage="2" data-color="#2E87EE"/></g>
+    <g class="fw-conn-item stage-group" data-src-stage="5" data-tgt-stage="1"><g opacity="0.65"><path d="M 165.7 660.3 L 165.3 636.7" fill="none" stroke="#F87171" stroke-width="16.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="165.0,620.0 183.5,637.9 147.1,638.5" fill="#F87171"/></g><path d="M 165.7 660.3 L 165.0 620.0" fill="none" stroke="none" id="fw-flow-4" class="fw-flow-path" data-src-stage="5" data-tgt-stage="1" data-color="#F87171"/></g>
+    <g class="fw-conn-item stage-group" data-src-stage="4" data-tgt-stage="5"><g opacity="0.45"><path d="M 1375.0 630.0 L 1375.0 643.3" fill="none" stroke="#0D9488" stroke-width="16.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1375.0,660.0 1356.8,641.8 1393.2,641.8" fill="#0D9488"/></g><path d="M 1375.0 630.0 L 1375.0 660.0" fill="none" stroke="none" id="fw-flow-8" class="fw-flow-path" data-src-stage="4" data-tgt-stage="5" data-color="#0D9488"/></g>
+    <g class="fw-conn-item stage-group" data-src-stage="1" data-tgt-stage="3"><g opacity="0.42"><path d="M 480.4 515.3 L 513.3 515.1" fill="none" stroke="#2E87EE" stroke-width="16.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="530.0,515.0 511.9,533.3 511.7,496.9" fill="#2E87EE"/></g><path d="M 480.4 515.3 L 530.0 515.0" fill="none" stroke="none" id="fw-flow-15" class="fw-flow-path" data-src-stage="1" data-tgt-stage="3" data-color="#2E87EE"/></g>
+    <g class="fw-conn-item stage-group" data-src-stage="3" data-tgt-stage="4"><g opacity="0.42"><path d="M 1120.0 515.0 L 1151.2 515.2" fill="none" stroke="#6801CA" stroke-width="16.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1168.0,515.2 1149.7,533.3 1149.8,496.9" fill="#6801CA"/></g><path d="M 1120.0 515.0 L 1168.0 515.2" fill="none" stroke="none" id="fw-flow-16" class="fw-flow-path" data-src-stage="3" data-tgt-stage="4" data-color="#6801CA"/></g>
+    <g class="fw-conn-item stage-group" data-src-stage="2" data-tgt-stage="4"><g opacity="0.45"><path d="M 1120.0 215.0 L 1130.0 215.0 Q 1140.0 215.0 1140.0 225.0 L 1140.0 332.7 Q 1140.0 340.0 1147.3 340.0 L 1154.5 340.0" fill="none" stroke="#F56301" stroke-width="12.0" stroke-linecap="butt" stroke-linejoin="round"/><polygon points="1170.0,340.0 1153.2,354.4 1153.2,325.6" fill="#F56301"/></g><path d="M 1120.0 215.0 L 1130.0 215.0 Q 1140.0 215.0 1140.0 225.0 L 1140.0 330.0 Q 1140.0 340.0 1150.0 340.0 L 1170.0 340.0" fill="none" stroke="none" id="fw-flow-18" class="fw-flow-path" data-src-stage="2" data-tgt-stage="4" data-color="#F56301"/></g>
+  </g>
+  <g id="fw-packets"></g>
+</svg>
+        </div>
+
+        <div class="stage-narrative" id="fw-narrative">
+          <div class="stage-narrative-text">
+            <span class="stage-tag" style="background:var(--purple-tint); color:var(--purple-deep);">Closed Loop</span>
+            Rollout trajectories merge into per-task graphs (Stage 1), derive shortest-path Task Skills (Stage 2) and helpfulness-ranked Step Skills (Stage 3), evolve in place as new rollouts arrive (Stage 4), and guide RL training via BM25 retrieval (Stage 5).
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Live ALFWorld Skill Evolution Case (Figure 3) -->
+  <section id="evolution">
+    <div class="container">
+      <div class="section-kicker">03 &middot; Concrete Case Study</div>
+      <h2 class="section-title">Watch One Persistent Graph Evolve In Place</h2>
+      <p class="section-lead">
+        In a real ALFWorld task (<em>"Clean a butter knife and put it on the dining table"</em>), a single shorter rollout in Round 2 triggers reverse BFS, lowers <i>d</i>(<i>s</i><sub>1</sub>) from 8 to 6, flips the helpfulness of the older cabinet branch from +1 to &minus;1, and updates both Task and Step Skills without a single LLM call.
+      </p>
+
+      <div class="fig-card">
+        <div class="fig-toolbar">
+          <div class="fig-title-inline">
+            <span class="live-dot"></span>
+            <span>Interactive Figure 3: Graph-Grounded Skill Evolution (ALFWorld)</span>
+          </div>
+          <div class="seg-group" id="evo-controls" role="group" aria-label="Evolution round controls">
+            <button type="button" class="seg-btn active teal" data-evo="auto" aria-pressed="true">Auto-Play Loop</button>
+            <button type="button" class="seg-btn" data-evo="r1" aria-pressed="false">Round 1 (Initial)</button>
+            <button type="button" class="seg-btn" data-evo="r2" aria-pressed="false">Round 2 (+ Shortcut)</button>
+          </div>
+        </div>
+
+        <div class="two-col" style="align-items:center;">
+          <div class="svg-stage">
+            <svg id="svg-evo-case" viewBox="0 0 540 490" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated ALFWorld skill evolution case">
+              <defs>
+                <marker id="ec-arr-gray" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#94A3B8"/>
+                </marker>
+                <marker id="ec-arr-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1.5 L 8.5 5 L 0 8.5 z" fill="#0D9488"/>
+                </marker>
+              </defs>
+
+              <rect x="8" y="8" width="524" height="474" rx="12" fill="#FAFBFD" stroke="#CBD5E1" stroke-width="1.2"/>
+              <!-- Task header -->
+              <rect x="24" y="22" width="492" height="32" rx="7" fill="#fff" stroke="#CBD5E1" stroke-width="1"/>
+              <text x="270" y="42" text-anchor="middle" class="svg-serif" font-size="13.5" font-weight="600" fill="#1E293B">
+                Clean a butter knife and put it on the dining table
+              </text>
+
+              <!-- Curved edges -->
+              <path id="ec-edge-old-top" d="M 192 104 C 110 104, 110 164, 110 212" fill="none" stroke="#94A3B8" stroke-width="2.2" marker-end="url(#ec-arr-gray)"/>
+              <path id="ec-edge-old-bot" d="M 110 272 C 110 330, 145 352, 194 352" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-dasharray="6 4" marker-end="url(#ec-arr-gray)"/>
+
+              <g id="ec-new-branch" style="transition: opacity 0.45s ease;">
+                <path id="ec-edge-new-top" d="M 348 104 C 430 104, 430 164, 430 212" fill="none" stroke="#0D9488" stroke-width="2.8" marker-end="url(#ec-arr-teal)"/>
+                <path id="ec-edge-new-bot" d="M 430 272 C 430 330, 395 352, 346 352" fill="none" stroke="#0D9488" stroke-width="2.8" stroke-dasharray="6 4" marker-end="url(#ec-arr-teal)"/>
+              </g>
+
+              <!-- Animated packet layer (rides cleanly along edges beneath callout labels) -->
+              <g id="ec-packets"></g>
+
+              <!-- Start node s1 -->
+              <rect x="192" y="76" width="156" height="56" rx="9" fill="#EFF6FF" stroke="#2E87EE" stroke-width="1.8"/>
+              <text x="270" y="100" text-anchor="middle" class="svg-display" font-size="15" fill="#1E293B">
+                Start <tspan class="svg-serif" font-size="12.5" font-weight="400">(s₁)</tspan>
+              </text>
+              <text id="ec-start-d" x="270" y="120" text-anchor="middle" class="svg-mono" font-size="12.5" font-weight="700" fill="#1D4ED8">
+                d = 8 &#8594; 6
+              </text>
+
+              <!-- Cabinet (Old) -->
+              <rect x="44" y="216" width="132" height="54" rx="9" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6"/>
+              <text x="110" y="239" text-anchor="middle" class="svg-display" font-size="14.5" fill="#475569">Cabinet</text>
+              <text x="110" y="258" text-anchor="middle" class="svg-mono" font-size="12" fill="#475569">d = 7</text>
+
+              <!-- Countertop (New) -->
+              <g id="ec-node-countertop" style="transition: opacity 0.45s ease;">
+                <rect x="364" y="216" width="132" height="54" rx="9" fill="#ECFDF5" stroke="#0D9488" stroke-width="1.8"/>
+                <text x="430" y="239" text-anchor="middle" class="svg-display" font-size="14.5" fill="#065F46">Countertop</text>
+                <text x="430" y="258" text-anchor="middle" class="svg-mono" font-size="12" font-weight="700" fill="#065F46">d = 5</text>
+              </g>
+
+              <!-- Center formula pill -->
+              <rect x="206" y="219" width="128" height="48" rx="8" fill="#fff" stroke="#CBD5E1" stroke-width="1"/>
+              <text x="270" y="239" text-anchor="middle" class="svg-serif" font-size="12" font-style="italic" fill="#475569">H(s₁, a)</text>
+              <text x="270" y="257" text-anchor="middle" class="svg-mono" font-size="11.5" fill="#1E293B">= d(s₁) &minus; d(s&prime;)</text>
+
+              <!-- Action callouts -->
+              <rect x="52" y="138" width="116" height="48" rx="7" fill="#FAFBFD"/>
+              <text x="110" y="155" text-anchor="middle" class="svg-serif" font-size="12" fill="#475569">go to cabinet</text>
+              <rect id="ec-old-badge-bg" x="62" y="162" width="96" height="22" rx="5" fill="#FEF2F2" stroke="#F87171" stroke-width="1.2"/>
+              <text id="ec-old-badge-txt" x="110" y="177" text-anchor="middle" class="svg-mono" font-size="11" font-weight="700" fill="#B91C1C">H: +1 &#8594; &minus;1</text>
+
+              <g id="ec-new-callout" style="transition: opacity 0.45s ease;">
+                <rect x="364" y="138" width="132" height="48" rx="7" fill="#FAFBFD"/>
+                <text x="430" y="155" text-anchor="middle" class="svg-serif" font-size="12" font-weight="600" fill="#065F46">go to countertop</text>
+                <rect x="380" y="162" width="100" height="22" rx="5" fill="#ECFDF5" stroke="#0D9488" stroke-width="1.2"/>
+                <text x="430" y="177" text-anchor="middle" class="svg-mono" font-size="11" font-weight="700" fill="#065F46">New &middot; H: +1</text>
+              </g>
+
+              <!-- Path length labels -->
+              <rect x="74" y="302" width="100" height="22" rx="5" fill="#FAFBFD"/>
+              <text x="124" y="317" text-anchor="middle" class="svg-serif" font-size="11.5" fill="#475569">7 actions (old)</text>
+              <g id="ec-new-len" style="transition: opacity 0.45s ease;">
+                <rect x="366" y="302" width="100" height="22" rx="5" fill="#FAFBFD"/>
+                <text x="416" y="317" text-anchor="middle" class="svg-serif" font-size="11.5" font-weight="600" fill="#065F46">5 actions (new)</text>
+              </g>
+
+              <!-- Goal node s* -->
+              <rect x="198" y="324" width="144" height="54" rx="9" fill="#EFF6FF" stroke="#2E87EE" stroke-width="1.8"/>
+              <text x="270" y="347" text-anchor="middle" class="svg-display" font-size="15" fill="#1E293B">
+                Goal <tspan class="svg-serif" font-size="12.5" font-weight="400">(s*)</tspan>
+              </text>
+              <text x="270" y="366" text-anchor="middle" class="svg-mono" font-size="12" font-weight="700" fill="#1D4ED8">d = 0</text>
+
+              <!-- Bottom summary pills -->
+              <line x1="28" y1="394" x2="512" y2="394" stroke="#CBD5E1" stroke-width="1"/>
+              <rect x="24" y="405" width="492" height="29" rx="6" fill="#FFF3E8" stroke="#F56301" stroke-width="1.2"/>
+              <text id="ec-pill-task" x="270" y="424" text-anchor="middle" class="svg-serif" font-size="12.5" fill="#9A3412">
+                <tspan class="svg-display">Task Skill:</tspan> 8 &#8594; 6 actions (cabinet &#8594; countertop)
+              </text>
+
+              <rect x="24" y="442" width="492" height="29" rx="6" fill="#F5EEFF" stroke="#6801CA" stroke-width="1.2"/>
+              <text id="ec-pill-step" x="270" y="461" text-anchor="middle" class="svg-serif" font-size="12.5" fill="#581C87">
+                <tspan class="svg-display">Step Skill (s₁):</tspan> countertop (+1) &gt; cabinet (&minus;1)
+              </text>
+
+            </svg>
+          </div>
+
+          <div>
+            <div class="mech-card ec-clickable" id="ec-card-r1" role="button" tabindex="0" aria-pressed="false" style="margin-bottom:0.9rem; border-left:4px solid var(--blue);">
+              <div class="mech-head">
+                <span class="mech-title">Round 1: Initial Persistent Graph</span>
+                <span class="mech-stat" style="color:var(--blue-deep);">d(s₁) = 8</span>
+              </div>
+              <div class="mech-desc">
+                The agent first succeeds via <code>go to cabinet</code> (8 total actions). Reverse BFS assigns <i>d</i>(cabinet) = 7 and <i>d</i>(<i>s</i><sub>1</sub>) = 8, giving <code>go to cabinet</code> helpfulness <i>H</i> = 8 &minus; 7 = +1.
+              </div>
+            </div>
+
+            <div class="mech-card ec-clickable" id="ec-card-r2" role="button" tabindex="0" aria-pressed="false" style="margin-bottom:0.9rem; border-left:4px solid var(--teal);">
+              <div class="mech-head">
+                <span class="mech-title">Round 2: New Shortcut Merged In Place</span>
+                <span class="mech-stat" style="color:var(--teal-deep);">d(s₁): 8 &#8594; 6</span>
+              </div>
+              <div class="mech-desc">
+                A later rollout reaches the goal in 6 actions through <code>countertop</code> (<i>d</i> = 5). Merging that single trajectory updates <i>d</i>(<i>s</i><sub>1</sub>) from 8 to 6 via reverse BFS, automatically demoting the old <code>cabinet</code> action from +1 to 6 &minus; 7 = &minus;1.
+              </div>
+            </div>
+
+            <div class="mech-card" id="ec-card-sync" style="border-left:4px solid var(--purple); transition: transform 0.25s ease, box-shadow 0.25s ease;">
+              <div class="mech-head">
+                <span class="mech-title">Zero-Cost Co-Evolution of Both Skill Views</span>
+                <span class="mech-stat" style="color:var(--purple);">0 LLM calls</span>
+              </div>
+              <div class="mech-desc">
+                Both views stay synchronized automatically: the <strong>Task Skill</strong> shortens from 8 to 6 actions, while the <strong>Step Skill</strong> at <i>s</i><sub>1</sub> promotes <code>go to countertop (+1)</code> above <code>go to cabinet (&minus;1)</code> without deleting or rewriting any bank entry.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Interactive Main Results & Ablations (Table 1 & Table 2) -->
+  <section id="results">
+    <div class="container">
+      <div class="section-kicker">04 &middot; Experiments</div>
+      <h2 class="section-title">Main Results &amp; Component Ablations</h2>
+      <p class="section-lead">
+        Across ALFWorld (140 <code>valid_seen</code> games) and WebShop (64 benchmark slots) on both <strong>Qwen2.5-3B-Instruct</strong> and <strong>Qwen3-4B-Instruct-2507</strong>, G-Skill consistently achieves the highest mean performance in both GRPO and GraphGPO groups (five evaluation sampling seeds, mean &plusmn; SD).
+      </p>
+
+      <div class="fig-card">
+        <div class="fig-toolbar">
+          <div class="seg-group" id="res-view-tabs" role="group" aria-label="Result view">
+            <button type="button" class="seg-btn active" data-view="main" aria-pressed="true">Main Results (Table 1)</button>
+            <button type="button" class="seg-btn" data-view="subtasks" aria-pressed="false">ALFWorld Subtasks</button>
+            <button type="button" class="seg-btn" data-view="ablation" aria-pressed="false">Ablation Study (Table 2)</button>
+          </div>
+          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;" id="res-sub-controls">
+            <div class="seg-group" id="res-model-tabs" role="group" aria-label="Backbone model">
+              <button type="button" class="seg-btn active blue" data-model="qwen25" aria-pressed="true">Qwen2.5-3B</button>
+              <button type="button" class="seg-btn blue" data-model="qwen3" aria-pressed="false">Qwen3-4B</button>
+            </div>
+            <div class="seg-group" id="res-metric-tabs" role="group" aria-label="Benchmark metric">
+              <button type="button" class="seg-btn active teal" data-metric="alfworld" aria-pressed="true">ALFWorld All (%)</button>
+              <button type="button" class="seg-btn teal" data-metric="webshop_score" aria-pressed="false">WebShop Score</button>
+              <button type="button" class="seg-btn teal" data-metric="webshop_succ" aria-pressed="false">WebShop Succ. (%)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="chart-wrap" id="results-chart"></div>
+        <div class="data-table-wrap" id="results-table-wrap"></div>
+
+        <p class="fig-caption" id="results-caption">
+          <strong>Table 1 (Interactive):</strong> Bars display 5-seed means with exact &plusmn; SD whiskers. G-Skill outperforms LLM-generated skill baselines (SkillRL, D2Skill, Skill1) and complements both GRPO and GraphGPO.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 5: Skill Bank Coverage & Nearest-Reference Curve (Figures 4 & 5 + Table 3) -->
+  <section id="coverage">
+    <div class="container">
+      <div class="section-kicker">05 &middot; Coverage &amp; Transfer</div>
+      <h2 class="section-title">Broader Unique Coverage &amp; Closer Stored References</h2>
+      <p class="section-lead">
+        Because G-Skill avoids teacher eviction churn and on-policy distillation collapse, its skill bank retains far more distinct source task descriptions, giving unseen test tasks significantly closer semantic references across every quantile.
+      </p>
+
+      <!-- Interactive Figure 4: Shared-PCA Reference Task Distributions -->
+      <div class="fig-card" style="margin-bottom:1.25rem;">
+        <div class="fig-toolbar">
+          <div class="fig-title-inline">
+            <span class="live-dot"></span>
+            <span>Interactive Figure 4: Shared-PCA Reference Task Distributions</span>
+          </div>
+          <div class="seg-group" id="pca-env-tabs" role="group" aria-label="PCA benchmark environment">
+            <button type="button" class="seg-btn active" data-pca="webshop" aria-pressed="true">WebShop (64 test tasks)</button>
+            <button type="button" class="seg-btn" data-pca="alfworld" aria-pressed="false">ALFWorld (130 unique descriptions)</button>
+          </div>
+        </div>
+
+        <div class="pca-meta-bar">
+          <div class="pca-legend">
+            <span class="pca-leg-item"><span class="pca-dot-sample"></span>Reference description</span>
+            <span class="pca-leg-item"><span class="pca-diamond-sample"></span>Test description</span>
+            <span class="pca-leg-item"><span class="pca-tether-sample"></span>Nearest stored reference</span>
+          </div>
+          <span class="svg-mono pca-axes-label" id="pca-axes-label">Shared PCA axes: PC1 17.3%, PC2 8.1%</span>
+        </div>
+
+        <div class="pca-grid" id="pca-grid">
+          <div class="pca-panel" data-bank="d2">
+            <div class="pca-panel-head">
+              <div class="pca-panel-title" style="color:var(--blue);">D2Skill</div>
+              <div class="pca-panel-sub" id="pca-sub-d2">(310 skills from 305 tasks)</div>
+            </div>
+            <div class="pca-canvas-wrap">
+              <canvas id="pca-canvas-d2" aria-label="D2Skill PCA reference distribution"></canvas>
+            </div>
+          </div>
+
+          <div class="pca-panel" data-bank="s1">
+            <div class="pca-panel-head">
+              <div class="pca-panel-title" style="color:var(--teal);">Skill1</div>
+              <div class="pca-panel-sub" id="pca-sub-s1">(49 skills from 48 tasks)</div>
+            </div>
+            <div class="pca-canvas-wrap">
+              <canvas id="pca-canvas-s1" aria-label="Skill1 PCA reference distribution"></canvas>
+            </div>
+          </div>
+
+          <div class="pca-panel ours" data-bank="gs">
+            <div class="pca-panel-head">
+              <div class="pca-panel-title" style="color:var(--purple);">G-Skill</div>
+              <div class="pca-panel-sub" id="pca-sub-gs">(1,528 skills from 1,528 tasks)</div>
+            </div>
+            <div class="pca-canvas-wrap">
+              <canvas id="pca-canvas-gs" aria-label="G-Skill PCA reference distribution"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="pca-inspector" id="pca-inspector">
+          <div class="pca-test-banner">
+            <div class="pca-test-meta">
+              <span class="pca-test-tag" id="pca-test-tag">&#9671; Active Test Task</span>
+              <span class="pca-test-counter svg-mono" id="pca-test-counter"></span>
+            </div>
+            <div class="pca-ctrl-group" role="group" aria-label="Test task navigation">
+              <button type="button" class="pca-ctrl-btn" id="pca-prev-btn" aria-label="Previous test task">&larr; Prev</button>
+              <button type="button" class="pca-ctrl-btn" id="pca-next-btn" aria-label="Next test task">Next &rarr;</button>
+              <button type="button" class="pca-ctrl-btn" id="pca-rand-btn" aria-label="Pick a random test task">Random</button>
+              <button type="button" class="pca-ctrl-btn" id="pca-pin-btn" aria-pressed="false" title="Lock selection so hover does not switch tasks">Pin</button>
+            </div>
+          </div>
+          <div class="pca-test-text" id="pca-test-text">Hover or click any test diamond above to inspect its nearest stored reference in each bank.</div>
+          <div class="pca-nn-grid" id="pca-nn-grid"></div>
+        </div>
+
+        <p class="fig-caption">
+          <strong>Figure 4 (Interactive, Real PCA Embeddings):</strong> All three panels share identical PCA axes and unseen test diamonds (&#9671;). Hover to preview or click any diamond to pin its closest stored reference task by 2D PCA distance across D2Skill, Skill1, and G-Skill simultaneously (smaller distance = closer). The 140 ALFWorld evaluation games span 130 unique task descriptions.
+        </p>
+      </div>
+
+      <div class="fig-card">
+        <div class="fig-toolbar">
+          <div class="fig-title-inline">
+            <span class="live-dot"></span>
+            <span>Interactive Figure 5: Nearest-Reference Similarity &amp; Coverage</span>
+          </div>
+          <div class="seg-group" id="cov-env-tabs" role="group" aria-label="Coverage benchmark environment">
+            <button type="button" class="seg-btn active" data-cov="webshop" aria-pressed="true">WebShop (64 test tasks)</button>
+            <button type="button" class="seg-btn" data-cov="alfworld" aria-pressed="false">ALFWorld (140 test games)</button>
+          </div>
+        </div>
+
+        <div class="two-col">
+          <!-- Left: Animated Exact Quantile Curve with Interactive Scrubber -->
+          <div>
+            <div class="svg-stage" style="padding:0.6rem;">
+              <svg id="svg-quantile" viewBox="0 0 500 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Interactive nearest-reference cosine similarity quantile curve"></svg>
+            </div>
+            <div class="pct-hint-bar">
+              <label for="pct-slider" class="pct-slider-label">Inspect percentile</label>
+              <input id="pct-slider" class="pct-slider" type="range" min="0" max="100" step="1" value="50" aria-label="Quantile percentile" />
+              <span id="pct-readout" class="svg-mono" style="font-size:0.82rem; font-weight:700; color:var(--purple); flex-shrink:0;">p50</span>
+            </div>
+            <div id="pct-cards" class="pct-cards-grid"></div>
+          </div>
+
+          <!-- Right: Animated Unique Task Coverage + Table 3 T-Shirt Case -->
+          <div>
+            <div class="mech-card" style="margin-bottom:0.9rem;">
+              <div class="mech-head">
+                <span class="mech-title" id="cov-bank-title">Distinct Source Tasks Retained (WebShop)</span>
+                <span class="mech-stat" style="color:var(--purple);" id="cov-bank-top">1,528 tasks</span>
+              </div>
+              <div id="cov-bars"></div>
+            </div>
+
+            <div class="mech-card">
+              <div class="mech-head" style="margin-bottom:0.6rem;">
+                <span class="mech-title">Typical WebShop T-Shirt Request (Table 3)</span>
+                <span class="mech-stat" style="color:var(--teal-deep); font-size:0.78rem;">Nearest to bank medians</span>
+              </div>
+              <div class="data-table-wrap" style="margin-top:0;">
+                <table class="data-table text-table" style="font-size:0.8rem;">
+                  <thead>
+                    <tr>
+                      <th>Source</th>
+                      <th>Color</th>
+                      <th>Size</th>
+                      <th>Price</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr style="background:#f8fafc; font-weight:700;">
+                      <td>Test task</td>
+                      <td>Pink</td>
+                      <td>XXL</td>
+                      <td>&lt; $40</td>
+                    </tr>
+                    <tr>
+                      <td style="color:var(--blue-deep); font-weight:600;">D2Skill</td>
+                      <td><span class="attr-chip miss">Heather Grey</span></td>
+                      <td><span class="attr-chip miss">XS</span></td>
+                      <td><span class="attr-chip miss">&lt; $50</span></td>
+                    </tr>
+                    <tr>
+                      <td style="color:var(--teal-deep); font-weight:600;">Skill1</td>
+                      <td><span class="attr-chip miss">Fish</span></td>
+                      <td><span class="attr-chip miss">XXL Big Tall</span></td>
+                      <td><span class="attr-chip miss">&lt; $50</span></td>
+                    </tr>
+                    <tr class="ours-row">
+                      <td>G-Skill</td>
+                      <td><span class="attr-chip miss">Baby Blue</span></td>
+                      <td><span class="attr-chip match">XXL &#10003;</span></td>
+                      <td><span class="attr-chip match">&lt; $40 &#10003;</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="mech-desc" style="margin:0.6rem 0 0;">
+                G-Skill retrieves a reference matching both size (<strong>XXL</strong>) and price cap (<strong>&lt; $40</strong>), whereas both LLM-generated banks miss all three attributes.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 6: Construction Overhead & Horizon-Adaptive Evolution (Tables 4 & 5) -->
+  <section id="efficiency">
+    <div class="container">
+      <div class="section-kicker">06 &middot; Efficiency &amp; Dynamics</div>
+      <h2 class="section-title">Millisecond Construction &amp; Horizon-Adaptive Evolution</h2>
+      <p class="section-lead">
+        Graph-based construction eliminates LLM calls completely, running reverse BFS across all 1,674 ALFWorld graphs in just <strong>118.6 ms</strong> and 2,083 WebShop graphs in <strong>63.4 ms</strong>. Meanwhile, it adapts naturally to long-horizon path recombination on ALFWorld and fine-grained local edits on WebShop.
+      </p>
+
+      <div class="fig-card" style="margin-bottom:1.25rem;">
+        <div class="fig-toolbar">
+          <div class="fig-title-inline">
+            <span class="live-dot"></span>
+            <span>Table 4: Skill Construction Overhead (Qwen2.5-3B Training)</span>
+          </div>
+          <span class="svg-mono" style="font-size:0.78rem; color:var(--teal-deep); font-weight:600;">1,674 ALFWorld graphs: 118.6 ms &nbsp;&middot;&nbsp; 2,083 WebShop graphs: 63.4 ms</span>
+        </div>
+        <div class="mobile-scroll-hint">Swipe horizontally to inspect latency bars &rarr;</div>
+        <div class="svg-stage scroll-x ov-stage-wrap" style="padding:0.55rem 0.75rem; margin-bottom:0.9rem;">
+          <svg id="svg-overhead" viewBox="0 0 960 146" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Animated comparison of LLM-based skill construction latency versus G-Skill linear-time reverse BFS">
+            <text x="12" y="26" class="svg-display" font-size="12.5" fill="#9A3412">SkillRL / D2Skill</text>
+            <text x="12" y="42" class="svg-mono" font-size="9.8" fill="#64748B">Teacher API (s/round)</text>
+            <rect x="175" y="17" width="520" height="24" rx="6" fill="#FFF3E8" stroke="#FDBA74" stroke-width="1"/>
+            <rect id="ov-bar-llm" x="175" y="17" width="120" height="24" rx="6" fill="#F56301" opacity="0.78"/>
+            <text id="ov-lbl-llm" x="712" y="33" class="svg-mono" font-size="10.8" fill="#9A3412">API wait + eviction churn</text>
+
+            <text x="12" y="72" class="svg-display" font-size="12.5" fill="#065F46">Skill1</text>
+            <text x="12" y="88" class="svg-mono" font-size="9.8" fill="#64748B">On-policy decoding</text>
+            <rect x="175" y="63" width="520" height="24" rx="6" fill="#ECFDF5" stroke="#5EEAD4" stroke-width="1"/>
+            <rect id="ov-bar-s1" x="175" y="63" width="160" height="24" rx="6" fill="#0D9488" opacity="0.72"/>
+            <text x="712" y="79" class="svg-mono" font-size="10.8" fill="#065F46">Extra policy LLM turns</text>
+
+            <text x="12" y="118" class="svg-display" font-size="12.5" fill="#6801CA">G-Skill (Ours)</text>
+            <text x="12" y="134" class="svg-mono" font-size="9.8" fill="#581C87">CPU reverse BFS</text>
+            <rect x="175" y="109" width="520" height="24" rx="6" fill="#F5EEFF" stroke="#C084FC" stroke-width="1.2"/>
+            <rect id="ov-bar-gs" x="175" y="109" width="520" height="24" rx="6" fill="#6801CA" opacity="0.16"/>
+            <g id="ov-bfs-pulses"></g>
+            <text id="ov-lbl-gs" x="712" y="125" class="svg-mono" font-size="10.8" font-weight="700" fill="#6801CA">0.030–0.071 ms/graph (0 LLM)</text>
+          </svg>
+        </div>
+        <div class="data-table-wrap" style="margin-top:0;">
+          <table class="data-table text-table">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Construction Mechanism</th>
+                <th>LLM Dependency</th>
+                <th>Main Operation</th>
+                <th>ALFWorld Bank</th>
+                <th>WebShop Bank</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-weight:600; color:var(--orange-deep);">SkillRL</td>
+                <td>Teacher LLM distillation</td>
+                <td>Teacher (24 / 9 rounds)</td>
+                <td>API latency</td>
+                <td>127 principles</td>
+                <td>93 principles</td>
+              </tr>
+              <tr>
+                <td style="font-weight:600; color:var(--blue-deep);">D2Skill</td>
+                <td>Teacher reflection + pruning</td>
+                <td>Teacher (502 / 950 evicted)</td>
+                <td>API latency</td>
+                <td>309 T + 309 S</td>
+                <td>310 T + 311 S</td>
+              </tr>
+              <tr>
+                <td style="font-weight:600; color:var(--teal-deep);">Skill1</td>
+                <td>On-policy LLM distillation</td>
+                <td>Extra policy turns</td>
+                <td>Policy decoding</td>
+                <td>5,000 T</td>
+                <td>49 T</td>
+              </tr>
+              <tr class="ours-row">
+                <td>G-Skill</td>
+                <td>Reverse BFS + templates</td>
+                <td>None (0 calls)</td>
+                <td>O(|S|+|E|) (0.071 / 0.030 ms)</td>
+                <td>1,351 T + 44,982 S</td>
+                <td>1,528 T + 25,652 S</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="fig-card">
+        <div class="fig-toolbar">
+          <div class="fig-title-inline">
+            <span class="live-dot"></span>
+            <span>Interactive Figure 6 (Table 5): Graph Aggregation &amp; Evolution Breakdown</span>
+          </div>
+          <div class="seg-group" id="mech-env-tabs" role="group" aria-label="Evolution breakdown benchmark">
+            <button type="button" class="seg-btn active" data-mech="alfworld" aria-pressed="true">ALFWorld (Long-Horizon)</button>
+            <button type="button" class="seg-btn" data-mech="webshop" aria-pressed="false">WebShop (Short-Horizon)</button>
+          </div>
+        </div>
+        <div class="mech-grid" id="mech-grid"></div>
+        <p class="fig-caption">
+          <strong>Table 5 (Interactive):</strong> On long-horizon ALFWorld, persistent graphs recombine trajectories into shorter Task Skills (30.3% shorter than any rollout, saving up to 8 actions). On shorter 3–4 step WebShop episodes, evolution acts primarily via newly linked states (1,308 / 25,652 = 5.1% of Step Skills) and local Step Skill revisions (48.8% with unchanged Task Skill text).
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 7: Citation -->
+  <section id="citation">
+    <div class="container">
+      <div class="section-kicker">07 &middot; Citation</div>
+      <h2 class="section-title">BibTeX</h2>
+      <p class="section-lead">
+        If you find G-Skill helpful in your research, please consider citing our paper:
+      </p>
+      <div class="citation-wrap">
+        <div class="citation-header">
+          <span class="citation-lang">BibTeX</span>
+          <button type="button" class="copy-bib-btn" data-copy="bibtex-code">Copy BibTeX</button>
+        </div>
+        <div class="citation-box">
+<pre id="bibtex-code">@misc{hou2026gskillgraphgroundedskillevolution,
+      title={G-Skill: Graph-Grounded Skill Evolution for Agentic Reinforcement Learning},
+      author={Jue Hou and Chengyi Yang and Renxu Bao and Zhishang Xiang and Junnan Zhu and Delai Qiu and Yining Wang and Shengping Liu and Jinsong Su},
+      year={2026},
+      eprint={2611.36935},
+      archivePrefix={arXiv},
+      primaryClass={cs.AI},
+      url={https://arxiv.org/abs/2611.36935},
+}</pre>
+        </div>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <!-- Fullscreen Lightbox for Architecture Diagram (Figure 2) -->
+  <div class="lightbox" id="fw-lightbox" role="dialog" aria-modal="true" aria-label="Expanded G-Skill Architecture Diagram" hidden>
+    <div class="lightbox-card">
+      <div class="lightbox-bar">
+        <span class="lightbox-title">Figure 2: G-Skill Closed-Loop Architecture</span>
+        <button type="button" class="btn btn-compact" id="fw-lightbox-close" aria-label="Close expanded diagram">Close (Esc)</button>
+      </div>
+      <div class="lightbox-body" id="fw-lightbox-body"></div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer>
+    <div class="container">
+      <div class="logo-strip" aria-label="Affiliated Institutions">
+        <a class="logo-item" href="https://www.xmu.edu.cn/" target="_blank" rel="noopener">
+          <img src="assets/xmu.svg" alt="Xiamen University" width="29" height="29" loading="lazy" decoding="async" />
+          <span>Xiamen University</span>
+        </a>
+        <span class="logo-sep" aria-hidden="true"></span>
+        <a class="logo-item deeplit" href="https://xmudeeplit.github.io/" target="_blank" rel="noopener">
+          <img src="assets/DeepLIT.svg" alt="DeepLIT Lab" width="32" height="26" loading="lazy" decoding="async" />
+          <span>DeepLIT</span>
+        </a>
+        <span class="logo-sep" aria-hidden="true"></span>
+        <a class="logo-item unisound" href="https://www.unisound.com/" target="_blank" rel="noopener">
+          <img src="assets/unisound.svg" alt="Unisound" width="28" height="27" loading="lazy" decoding="async" />
+          <span>Unisound</span>
+        </a>
+      </div>
+      <div>
+        G-Skill &middot; Released under the <a href="https://github.com/XMUDeepLIT/G-Skill/blob/main/LICENSE" target="_blank" rel="noopener" style="color:var(--purple); text-decoration:none; font-weight:600;">MIT License</a>.
+        Built on veRL, verl-agent, and GraphGPO.
+      </div>
+    </div>
+  </footer>
+
+  <script src="fig4_pca_data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
