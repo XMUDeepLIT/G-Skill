@@ -97,10 +97,7 @@
           <div class="affil-row">
             <span><sup>1</sup>Xiamen University</span>
             <span class="affil-gap"></span>
-            <span><sup>2</sup>Key Lab of Digital Protection and Intelligent Processing of</span>
-          </div>
-          <div class="affil-row">
-            <span>Intangible Cultural Heritage of Fujian-Taiwan (XMU), Ministry of Culture and Tourism</span>
+            <span class="affil-lab"><sup>2</sup>Key Lab of Digital Protection and Intelligent Processing of<br class="desktop-br" /> Intangible Cultural Heritage of Fujian-Taiwan (XMU), Ministry of Culture and Tourism</span>
           </div>
           <div class="affil-row">
             <span><sup>3</sup>Unisound</span>
@@ -341,7 +338,7 @@
             <span class="live-dot"></span>
             <span>Interactive Figure 2: G-Skill Closed-Loop Pipeline</span>
           </div>
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+          <div class="fw-toolbar-actions">
             <div class="seg-group" id="fw-stage-btns" role="group" aria-label="Isolate framework stage">
               <button type="button" class="seg-btn active" data-stage="0" aria-pressed="true">All Stages</button>
               <button type="button" class="seg-btn blue" data-stage="1" aria-pressed="false">1. Aggregate</button>
@@ -350,8 +347,10 @@
               <button type="button" class="seg-btn teal" data-stage="4" aria-pressed="false">4. Evolution</button>
               <button type="button" class="seg-btn red" data-stage="5" aria-pressed="false">5. RL Loop</button>
             </div>
-            <button type="button" class="btn btn-compact" id="fw-play-btn" aria-pressed="false">Pause</button>
-            <button type="button" class="btn btn-compact" id="fw-zoom-btn" aria-label="Expand architecture diagram to full screen">Expand</button>
+            <div class="fw-util-btns">
+              <button type="button" class="btn btn-compact" id="fw-play-btn" aria-pressed="false">Pause</button>
+              <button type="button" class="btn btn-compact" id="fw-zoom-btn" aria-label="Expand architecture diagram to full screen">Expand</button>
+            </div>
           </div>
         </div>
 
@@ -942,7 +941,10 @@
         </div>
 
         <div class="chart-wrap" id="results-chart"></div>
-        <div class="data-table-wrap" id="results-table-wrap"></div>
+        <div class="table-scroll-hint" id="results-table-hint" aria-hidden="true">Swipe table horizontally to view all columns &rarr;</div>
+        <div class="table-shell">
+          <div class="data-table-wrap" id="results-table-wrap"></div>
+        </div>
 
         <p class="fig-caption" id="results-caption">
           <strong>Table 1 (Interactive):</strong> Bars display 5-seed means with exact &plusmn; SD whiskers. G-Skill outperforms LLM-generated skill baselines (SkillRL, D2Skill, Skill1) and complements both GRPO and GraphGPO.
@@ -1077,43 +1079,46 @@
                 <span class="mech-title">Typical WebShop T-Shirt Request (Table 3)</span>
                 <span class="mech-stat" style="color:var(--teal-deep); font-size:0.78rem;">Nearest to bank medians</span>
               </div>
-              <div class="data-table-wrap" style="margin-top:0;">
-                <table class="data-table text-table" style="font-size:0.8rem;">
-                  <thead>
-                    <tr>
-                      <th>Source</th>
-                      <th>Color</th>
-                      <th>Size</th>
-                      <th>Price</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr style="background:#f8fafc; font-weight:700;">
-                      <td>Test task</td>
-                      <td>Pink</td>
-                      <td>XXL</td>
-                      <td>&lt; $40</td>
-                    </tr>
-                    <tr>
-                      <td style="color:var(--blue-deep); font-weight:600;">D2Skill</td>
-                      <td><span class="attr-chip miss">Heather Grey</span></td>
-                      <td><span class="attr-chip miss">XS</span></td>
-                      <td><span class="attr-chip miss">&lt; $50</span></td>
-                    </tr>
-                    <tr>
-                      <td style="color:var(--teal-deep); font-weight:600;">Skill1</td>
-                      <td><span class="attr-chip miss">Fish</span></td>
-                      <td><span class="attr-chip miss">XXL Big Tall</span></td>
-                      <td><span class="attr-chip miss">&lt; $50</span></td>
-                    </tr>
-                    <tr class="ours-row">
-                      <td>G-Skill</td>
-                      <td><span class="attr-chip miss">Baby Blue</span></td>
-                      <td><span class="attr-chip match">XXL &#10003;</span></td>
-                      <td><span class="attr-chip match">&lt; $40 &#10003;</span></td>
-                    </tr>
-                  </tbody>
-                </table>
+              <div class="table-scroll-hint" aria-hidden="true">Swipe table horizontally &rarr;</div>
+              <div class="table-shell">
+                <div class="data-table-wrap" style="margin-top:0;">
+                  <table class="data-table text-table compact-table">
+                    <thead>
+                      <tr>
+                        <th>Source</th>
+                        <th>Color</th>
+                        <th>Size</th>
+                        <th>Price</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr class="ref-row">
+                        <td>Test task</td>
+                        <td>Pink</td>
+                        <td>XXL</td>
+                        <td>&lt; $40</td>
+                      </tr>
+                      <tr>
+                        <td style="color:var(--blue-deep); font-weight:600;">D2Skill</td>
+                        <td><span class="attr-chip miss">Heather Grey</span></td>
+                        <td><span class="attr-chip miss">XS</span></td>
+                        <td><span class="attr-chip miss">&lt; $50</span></td>
+                      </tr>
+                      <tr>
+                        <td style="color:var(--teal-deep); font-weight:600;">Skill1</td>
+                        <td><span class="attr-chip miss">Fish</span></td>
+                        <td><span class="attr-chip miss">XXL Big Tall</span></td>
+                        <td><span class="attr-chip miss">&lt; $50</span></td>
+                      </tr>
+                      <tr class="ours-row">
+                        <td>G-Skill</td>
+                        <td><span class="attr-chip miss">Baby Blue</span></td>
+                        <td><span class="attr-chip match">XXL &#10003;</span></td>
+                        <td><span class="attr-chip match">&lt; $40 &#10003;</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
               </div>
               <p class="mech-desc" style="margin:0.6rem 0 0;">
                 G-Skill retrieves a reference matching both size (<strong>XXL</strong>) and price cap (<strong>&lt; $40</strong>), whereas both LLM-generated banks miss all three attributes.
@@ -1140,7 +1145,7 @@
             <span class="live-dot"></span>
             <span>Table 4: Skill Construction Overhead (Qwen2.5-3B Training)</span>
           </div>
-          <span class="svg-mono" style="font-size:0.78rem; color:var(--teal-deep); font-weight:600;">1,674 ALFWorld graphs: 118.6 ms &nbsp;&middot;&nbsp; 2,083 WebShop graphs: 63.4 ms</span>
+          <span class="svg-mono toolbar-meta">1,674 ALFWorld graphs: 118.6 ms &nbsp;&middot;&nbsp; 2,083 WebShop graphs: 63.4 ms</span>
         </div>
         <div class="mobile-scroll-hint">Swipe horizontally to inspect latency bars &rarr;</div>
         <div class="svg-stage scroll-x ov-stage-wrap" style="padding:0.55rem 0.75rem; margin-bottom:0.9rem;">
@@ -1165,53 +1170,56 @@
             <text id="ov-lbl-gs" x="712" y="125" class="svg-mono" font-size="10.8" font-weight="700" fill="#6801CA">0.030–0.071 ms/graph (0 LLM)</text>
           </svg>
         </div>
-        <div class="data-table-wrap" style="margin-top:0;">
-          <table class="data-table text-table">
-            <thead>
-              <tr>
-                <th>Method</th>
-                <th>Construction Mechanism</th>
-                <th>LLM Dependency</th>
-                <th>Main Operation</th>
-                <th>ALFWorld Bank</th>
-                <th>WebShop Bank</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td style="font-weight:600; color:var(--orange-deep);">SkillRL</td>
-                <td>Teacher LLM distillation</td>
-                <td>Teacher (24 / 9 rounds)</td>
-                <td>API latency</td>
-                <td>127 principles</td>
-                <td>93 principles</td>
-              </tr>
-              <tr>
-                <td style="font-weight:600; color:var(--blue-deep);">D2Skill</td>
-                <td>Teacher reflection + pruning</td>
-                <td>Teacher (502 / 950 evicted)</td>
-                <td>API latency</td>
-                <td>309 T + 309 S</td>
-                <td>310 T + 311 S</td>
-              </tr>
-              <tr>
-                <td style="font-weight:600; color:var(--teal-deep);">Skill1</td>
-                <td>On-policy LLM distillation</td>
-                <td>Extra policy turns</td>
-                <td>Policy decoding</td>
-                <td>5,000 T</td>
-                <td>49 T</td>
-              </tr>
-              <tr class="ours-row">
-                <td>G-Skill</td>
-                <td>Reverse BFS + templates</td>
-                <td>None (0 calls)</td>
-                <td>O(|S|+|E|) (0.071 / 0.030 ms)</td>
-                <td>1,351 T + 44,982 S</td>
-                <td>1,528 T + 25,652 S</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="table-scroll-hint" aria-hidden="true">Swipe table horizontally to compare all columns &rarr;</div>
+        <div class="table-shell">
+          <div class="data-table-wrap" style="margin-top:0;">
+            <table class="data-table text-table overhead-table">
+              <thead>
+                <tr>
+                  <th>Method</th>
+                  <th>Construction Mechanism</th>
+                  <th>LLM Dependency</th>
+                  <th>Main Operation</th>
+                  <th>ALFWorld Bank</th>
+                  <th>WebShop Bank</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="font-weight:600; color:var(--orange-deep);">SkillRL</td>
+                  <td>Teacher LLM distillation</td>
+                  <td>Teacher (24 / 9 rounds)</td>
+                  <td>API latency</td>
+                  <td>127 principles</td>
+                  <td>93 principles</td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600; color:var(--blue-deep);">D2Skill</td>
+                  <td>Teacher reflection + pruning</td>
+                  <td>Teacher (502 / 950 evicted)</td>
+                  <td>API latency</td>
+                  <td>309 T + 309 S</td>
+                  <td>310 T + 311 S</td>
+                </tr>
+                <tr>
+                  <td style="font-weight:600; color:var(--teal-deep);">Skill1</td>
+                  <td>On-policy LLM distillation</td>
+                  <td>Extra policy turns</td>
+                  <td>Policy decoding</td>
+                  <td>5,000 T</td>
+                  <td>49 T</td>
+                </tr>
+                <tr class="ours-row">
+                  <td>G-Skill</td>
+                  <td>Reverse BFS + templates</td>
+                  <td>None (0 calls)</td>
+                  <td>O(|S|+|E|) (0.071 / 0.030 ms)</td>
+                  <td>1,351 T + 44,982 S</td>
+                  <td>1,528 T + 25,652 S</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
 

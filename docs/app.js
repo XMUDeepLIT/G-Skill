@@ -45,6 +45,50 @@
     });
   }
 
+  function syncScrollableTable(wrap) {
+    if (!wrap) return;
+    const shell = wrap.closest(".table-shell");
+    const maxScroll = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+    const hasOverflow = maxScroll > 3;
+    const isScrolled = wrap.scrollLeft > 2;
+    const canScrollRight = hasOverflow && wrap.scrollLeft < maxScroll - 2;
+    if (shell) {
+      shell.classList.toggle("is-overflowing", hasOverflow);
+      shell.classList.toggle("is-scrolled", isScrolled);
+      shell.classList.toggle("can-scroll-right", canScrollRight);
+      const hint = shell.previousElementSibling;
+      if (hint && hint.classList.contains("table-scroll-hint")) {
+        hint.classList.toggle("visible", hasOverflow);
+      }
+    }
+  }
+
+  function initScrollableTables() {
+    const wraps = Array.from(document.querySelectorAll(".table-shell > .data-table-wrap"));
+    if (!wraps.length) return;
+    wraps.forEach((wrap) => {
+      let raf = 0;
+      wrap.addEventListener(
+        "scroll",
+        () => {
+          if (raf) return;
+          raf = requestAnimationFrame(() => {
+            raf = 0;
+            syncScrollableTable(wrap);
+          });
+        },
+        { passive: true }
+      );
+      syncScrollableTable(wrap);
+    });
+    const syncAll = () => wraps.forEach(syncScrollableTable);
+    window.addEventListener("resize", syncAll, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncAll);
+    }
+    requestAnimationFrame(syncAll);
+  }
+
   function onFirstVisible(el, callback) {
     if (!el) return;
     if (prefersReducedMotion() || !("IntersectionObserver" in window)) {
@@ -859,21 +903,23 @@
         animateBars();
 
         tableWrap.innerHTML = `
-          <table class="data-table">
+          <table class="data-table ablation-table">
             <thead>
-              <tr><th>Method</th><th>Graph Agg.</th><th>Task</th><th>Step</th><th>Evolution</th><th>Retrieval</th><th>Score</th><th>Succ. (%)</th></tr>
+              <tr><th><span class="col-method">Method</span></th><th>Graph Agg.</th><th>Task</th><th>Step</th><th>Evolution</th><th>Retrieval</th><th>Score</th><th>Succ. (%)</th></tr>
             </thead>
             <tbody>
               ${ABLATION_DATA.map((r) => `
                 <tr class="${r.ours ? "ours-row" : ""}">
-                  <td>${r.name}</td>
+                  <td><span class="col-method">${r.name}</span></td>
                   <td>${r.comp[0]}</td><td>${r.comp[1]}</td><td>${r.comp[2]}</td><td>${r.comp[3]}</td><td>${r.comp[4]}</td>
-                  <td>${r.score[0].toFixed(1)} &plusmn; ${r.score[1].toFixed(1)}</td>
-                  <td>${r.succ[0].toFixed(1)} &plusmn; ${r.succ[1].toFixed(1)}</td>
+                  <td><strong>${r.score[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.score[1].toFixed(1)}</span></td>
+                  <td><strong>${r.succ[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.succ[1].toFixed(1)}</span></td>
                 </tr>
               `).join("")}
             </tbody>
           </table>`;
+        tableWrap.scrollLeft = 0;
+        syncScrollableTable(tableWrap);
         captionEl.innerHTML = "<strong>Table 2 (Ablations):</strong> Combining Task and Step Skills (89.4%) beats either alone (84.1%), freezing graphs drops success to 82.5%, and random retrieval degrades performance close to vanilla GRPO.";
         return;
       }
@@ -938,16 +984,16 @@
       const allRows = data.groups
         .map(
           (grp) => `
-        <tr class="subhead"><td colspan="10">${grp.title}</td></tr>
+        <tr class="subhead"><td colspan="10"><span class="subhead-label">${grp.title}</span></td></tr>
         ${grp.rows
           .map(
             (r) => `
           <tr class="${r.ours ? "ours-row" : ""}">
-            <td>${r.name}</td>
+            <td><span class="col-method">${r.name}</span></td>
             ${r.sub.map((v) => `<td>${v.toFixed(1)}</td>`).join("")}
-            <td><strong>${r.alf[0].toFixed(1)}</strong> &plusmn; ${r.alf[1].toFixed(1)}</td>
-            <td><strong>${r.ws_s[0].toFixed(1)}</strong> &plusmn; ${r.ws_s[1].toFixed(1)}</td>
-            <td><strong>${r.ws_r[0].toFixed(1)}</strong> &plusmn; ${r.ws_r[1].toFixed(1)}</td>
+            <td><strong>${r.alf[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.alf[1].toFixed(1)}</span></td>
+            <td><strong>${r.ws_s[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.ws_s[1].toFixed(1)}</span></td>
+            <td><strong>${r.ws_r[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.ws_r[1].toFixed(1)}</span></td>
           </tr>
         `
           )
@@ -957,16 +1003,18 @@
         .join("");
 
       tableWrap.innerHTML = `
-        <table class="data-table">
+        <table class="data-table main-results-table">
           <thead>
             <tr>
-              <th>Method (${data.label})</th>
+              <th><span class="col-method">Method <span class="th-model-sub">(${data.label})</span></span></th>
               <th>Pick</th><th>Clean</th><th>Cool</th><th>Look</th><th>Heat</th><th>Pick2</th>
               <th>ALFWorld All</th><th>WebShop Score</th><th>WebShop Succ.</th>
             </tr>
           </thead>
           <tbody>${allRows}</tbody>
         </table>`;
+      tableWrap.scrollLeft = 0;
+      syncScrollableTable(tableWrap);
       captionEl.innerHTML = "<strong>Table 1 (Interactive):</strong> Five-seed test means &plusmn; SD. G-Skill achieves the highest overall success in both GRPO and GraphGPO groups across both benchmarks and backbones.";
     }
 
@@ -1564,9 +1612,9 @@
         cardsEl.innerHTML = cfg.banks
           .map(
             (b) => `
-            <div style="background:#fff; border:1px solid var(--border-soft); border-top:3px solid ${b.color}; border-radius:8px; padding:0.45rem 0.6rem; text-align:center;">
-              <div style="font-family:var(--font-display); font-size:0.78rem; color:${b.color};">${b.name}</div>
-              <div class="pct-card-val" style="font-family:var(--font-mono); font-size:0.95rem; font-weight:700; color:var(--text);"></div>
+            <div class="pct-card" style="border-top-color:${b.color};">
+              <div class="pct-card-name" style="color:${b.color};">${b.name}</div>
+              <div class="pct-card-val"></div>
             </div>
           `
           )
@@ -1877,4 +1925,6 @@
       }
     });
   });
+
+  initScrollableTables();
 })();
