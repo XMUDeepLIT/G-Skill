@@ -125,6 +125,12 @@ class TrajectoryRecorder:
                         "next_anchor": _jsonable(
                             step.get("skill_next_obs", step.get("next_obs"))
                         ),
+                        "next_observation": _jsonable(
+                            step.get(
+                                "skill_next_observation",
+                                step.get("skill_next_obs", step.get("next_obs")),
+                            )
+                        ),
                         "graphgpo_next_anchor": _jsonable(step.get("next_obs")),
                         "reward": _scalar(step.get("rewards", 0.0)),
                         "is_action_valid": bool(

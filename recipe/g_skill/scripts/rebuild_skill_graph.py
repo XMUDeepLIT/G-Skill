@@ -10,9 +10,31 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 from recipe.g_skill.step_skill import RuleBasedSkillGraph
+
+ALFWORLD_HISTORY_TAIL_RE = re.compile(
+    r"^(.*?History moving list by you:.*?;)\s+\S.*$",
+    re.DOTALL,
+)
+ALFWORLD_HOLDING_TAIL_RE = re.compile(
+    r"^(.*?Items in hand \(status\):.*?\.)\s+\S.*$",
+    re.DOTALL,
+)
+
+
+def strip_alfworld_anchor_commands(anchor: str) -> str:
+    """Recover clean ALFWorld skill_observation by stripping trailing admissible commands."""
+    text = str(anchor or "").strip()
+    if not text:
+        return ""
+    for pattern in (ALFWORLD_HISTORY_TAIL_RE, ALFWORLD_HOLDING_TAIL_RE):
+        match = pattern.match(text)
+        if match:
+            return " ".join(match.group(1).split())
+    return " ".join(text.split())
 
 
 class PrefixReplayGraph(RuleBasedSkillGraph):
@@ -32,12 +54,33 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def load_trajectory(path: Path) -> tuple[list[dict], float]:
+def load_trajectory(path: Path, environment: str = "alfworld") -> tuple[list[dict], float]:
     payload = json.loads(path.read_text(encoding="utf-8"))
     task_uid = str(payload["task_uid"])
     task = str(payload["task"])
+    raw_steps = payload.get("steps", [])
+    anchor_to_obs: dict[str, str] = {}
+    for raw in raw_steps:
+        anchor = raw.get("anchor", "")
+        obs = raw.get("observation", "")
+        if anchor and obs:
+            anchor_to_obs.setdefault(anchor, obs)
+
     steps = []
-    for raw in payload.get("steps", []):
+    for index, raw in enumerate(raw_steps):
+        next_anchor = raw.get("next_anchor", "")
+        next_obs = raw.get("next_observation")
+        if not next_obs and index + 1 < len(raw_steps):
+            nxt = raw_steps[index + 1]
+            if nxt.get("anchor", "") == next_anchor and nxt.get("observation"):
+                next_obs = nxt["observation"]
+        if not next_obs and next_anchor in anchor_to_obs:
+            next_obs = anchor_to_obs[next_anchor]
+        if not next_obs:
+            if environment == "alfworld":
+                next_obs = strip_alfworld_anchor_commands(next_anchor)
+            else:
+                next_obs = next_anchor
         steps.append(
             {
                 "active_masks": True,
@@ -45,7 +88,8 @@ def load_trajectory(path: Path) -> tuple[list[dict], float]:
                 "task_description": task,
                 "skill_anchor_obs": raw.get("anchor", ""),
                 "skill_observation": raw.get("observation", raw.get("anchor", "")),
-                "skill_next_obs": raw.get("next_anchor", ""),
+                "skill_next_obs": next_anchor,
+                "skill_next_observation": next_obs,
                 "executed_actions": raw.get("action", ""),
                 "is_action_valid": raw.get("is_action_valid", True),
                 "is_action_admissible": raw.get("is_action_admissible", True),
@@ -101,7 +145,7 @@ def main() -> None:
         ):
             raise ValueError(f"Unexpected trajectory count or timestamp: {rollout_dir}")
         for path in files:
-            trajectory, reward = load_trajectory(path)
+            trajectory, reward = load_trajectory(path, environment=args.environment)
             trajectories.append(trajectory)
             rewards.append(reward)
         graph.learn_from_trajectories(trajectories, rewards)
