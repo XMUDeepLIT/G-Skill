@@ -123,7 +123,7 @@ bash recipe/g_skill/scripts/run_qwen3_4b_webshop_graphgpo.sh
 ```
 
 <details>
-<summary><strong>Optional: Cold-Start SFT, Skill-Free Baselines & WebShop Ablations</strong></summary>
+<summary><strong>Optional: Cold-Start SFT, Skill-Free Baselines & Ablations</strong></summary>
 
 ```bash
 # Retrain Qwen3-4B WebShop cold-start SFT via LLaMA-Factory
@@ -135,12 +135,10 @@ MODEL_PATH=Qwen/Qwen2.5-3B-Instruct MODEL_NAME_TAG=qwen2_5_3b \
 MODEL_PATH=Qwen/Qwen2.5-3B-Instruct MODEL_NAME_TAG=qwen2_5_3b \
   bash recipe/g_skill/scripts/run_alfworld_common.sh graphgpo
 
-# Table 2 WebShop ablations (Qwen2.5-3B + GRPO)
+# Table 2 ALFWorld & WebShop ablations (Qwen2.5-3B + GRPO)
+# Variants: single_trajectory | wo_task_skill | wo_step_skill | wo_graph_evolution | random_retrieval
+bash recipe/g_skill/scripts/run_alfworld_ablations.sh single_trajectory
 bash recipe/g_skill/scripts/run_webshop_ablations.sh single_trajectory
-bash recipe/g_skill/scripts/run_webshop_ablations.sh wo_task_skill
-bash recipe/g_skill/scripts/run_webshop_ablations.sh wo_step_skill
-bash recipe/g_skill/scripts/run_webshop_ablations.sh wo_graph_evolution
-bash recipe/g_skill/scripts/run_webshop_ablations.sh random_retrieval
 ```
 
 </details>
@@ -195,7 +193,7 @@ If you find **G-Skill** helpful in your research, please consider citing:
 ```bibtex
 @misc{hou2026gskillgraphgroundedskillevolution,
       title={G-Skill: Graph-Grounded Skill Evolution for Agentic Reinforcement Learning},
-      author={Jue Hou and Chengyi Yang and Renxu Bao and Zhishang Xiang and Junnan Zhu and Delai Qiu and Yining Wang and Shengping Liu and Jinsong Su},
+      author={Jue Hou and Chengyi Yang and Renxu Bao and Zhishang Xiang and Junnan Zhu and Delai Qiu and Yining Wang and Shengping Liu and Derek F. Wong and Jinsong Su},
       year={2026},
       eprint={2611.36935},
       archivePrefix={arXiv},

@@ -838,13 +838,13 @@
     };
 
     const ABLATION_DATA = [
-      { name: "GRPO", color: "#64748B", comp: ["–", "–", "–", "–", "–"], score: [74.9, 3.3], succ: [62.8, 3.4] },
-      { name: "Single-Trajectory Skill", color: "#2E87EE", comp: ["–", "✓", "–", "–", "BM25"], score: [90.1, 0.8], succ: [85.3, 0.9] },
-      { name: "G-Skill (Full)", color: "#6801CA", ours: true, comp: ["✓", "✓", "✓", "✓", "BM25"], score: [92.6, 2.0], succ: [89.4, 2.0] },
-      { name: "w/o Task Skill", color: "#9333EA", comp: ["✓", "–", "✓", "✓", "BM25"], score: [89.6, 3.9], succ: [84.1, 2.8] },
-      { name: "w/o Step Skill", color: "#F56301", comp: ["✓", "✓", "–", "✓", "BM25"], score: [91.4, 1.3], succ: [84.1, 2.8] },
-      { name: "w/o Graph Evolution", color: "#0D9488", comp: ["✓", "✓", "✓", "–", "BM25"], score: [89.3, 1.4], succ: [82.5, 1.3] },
-      { name: "w/ Random Retrieval", color: "#F87171", comp: ["✓", "✓", "✓", "✓", "Random"], score: [75.1, 3.6], succ: [69.1, 3.7] },
+      { name: "GRPO", color: "#64748B", comp: ["–", "–", "–", "–", "–"], alf: [76.9, 3.0], score: [74.9, 3.3], succ: [62.8, 3.4] },
+      { name: "Single-Trajectory Skill", color: "#2E87EE", comp: ["–", "✓", "–", "–", "BM25"], alf: [73.4, 2.7], score: [90.1, 0.8], succ: [85.3, 0.9] },
+      { name: "G-Skill (Full)", color: "#6801CA", ours: true, comp: ["✓", "✓", "✓", "✓", "BM25"], alf: [83.4, 1.2], score: [92.6, 2.0], succ: [89.4, 2.0] },
+      { name: "w/o Task Skill", color: "#9333EA", comp: ["✓", "–", "✓", "✓", "BM25"], alf: [70.4, 2.4], score: [89.6, 3.9], succ: [84.1, 2.8] },
+      { name: "w/o Step Skill", color: "#F56301", comp: ["✓", "✓", "–", "✓", "BM25"], alf: [76.4, 3.1], score: [91.4, 1.3], succ: [84.1, 2.8] },
+      { name: "w/o Graph Evolution", color: "#0D9488", comp: ["✓", "✓", "✓", "–", "BM25"], alf: [79.6, 1.8], score: [89.3, 1.4], succ: [82.5, 1.3] },
+      { name: "w/ Random Retrieval", color: "#F87171", comp: ["✓", "✓", "✓", "✓", "Random"], alf: [75.7, 2.8], score: [75.1, 3.6], succ: [69.1, 3.7] },
     ];
 
     let view = "main";
@@ -855,6 +855,7 @@
     const chartEl = document.getElementById("results-chart");
     const tableWrap = document.getElementById("results-table-wrap");
     const subControls = document.getElementById("res-sub-controls");
+    const modelTabs = document.getElementById("res-model-tabs");
     const metricTabs = document.getElementById("res-metric-tabs");
     const captionEl = document.getElementById("results-caption");
     if (!chartEl || !tableWrap) return;
@@ -894,10 +895,19 @@
 
     function render() {
       if (view === "ablation") {
-        subControls.style.display = "none";
-        let html = `<div class="bar-row group-header">WebShop Success Rate (%) &middot; Qwen2.5-3B + GRPO Ablations</div>`;
+        subControls.style.display = "flex";
+        if (modelTabs) modelTabs.style.display = "none";
+        metricTabs.style.display = "inline-flex";
+        const ablField = metricKey === "alfworld" ? "alf" : metricKey === "webshop_score" ? "score" : "succ";
+        const ablLabel =
+          metricKey === "alfworld"
+            ? "ALFWorld All (%)"
+            : metricKey === "webshop_score"
+            ? "WebShop Score (0–100)"
+            : "WebShop Success Rate (%)";
+        let html = `<div class="bar-row group-header">${ablLabel} &middot; Qwen2.5-3B + GRPO Ablations</div>`;
         for (const r of ABLATION_DATA) {
-          html += renderBarRow(r.name, r.color, r.succ[0], r.succ[1], r.ours);
+          html += renderBarRow(r.name, r.color, r[ablField][0], r[ablField][1], r.ours);
         }
         chartEl.innerHTML = html;
         animateBars();
@@ -905,13 +915,14 @@
         tableWrap.innerHTML = `
           <table class="data-table ablation-table">
             <thead>
-              <tr><th><span class="col-method">Method</span></th><th>Graph Agg.</th><th>Task</th><th>Step</th><th>Evolution</th><th>Retrieval</th><th>Score</th><th>Succ. (%)</th></tr>
+              <tr><th><span class="col-method">Method</span></th><th>Graph Agg.</th><th>Task</th><th>Step</th><th>Evolution</th><th>Retrieval</th><th>ALFWorld All</th><th>WebShop Score</th><th>WebShop Succ.</th></tr>
             </thead>
             <tbody>
               ${ABLATION_DATA.map((r) => `
                 <tr class="${r.ours ? "ours-row" : ""}">
                   <td><span class="col-method">${r.name}</span></td>
                   <td>${r.comp[0]}</td><td>${r.comp[1]}</td><td>${r.comp[2]}</td><td>${r.comp[3]}</td><td>${r.comp[4]}</td>
+                  <td><strong>${r.alf[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.alf[1].toFixed(1)}</span></td>
                   <td><strong>${r.score[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.score[1].toFixed(1)}</span></td>
                   <td><strong>${r.succ[0].toFixed(1)}</strong> <span class="table-sd">&plusmn;${r.succ[1].toFixed(1)}</span></td>
                 </tr>
@@ -920,11 +931,12 @@
           </table>`;
         tableWrap.scrollLeft = 0;
         syncScrollableTable(tableWrap);
-        captionEl.innerHTML = "<strong>Table 2 (Ablations):</strong> Combining Task and Step Skills (89.4%) beats either alone (84.1%), freezing graphs drops success to 82.5%, and random retrieval degrades performance close to vanilla GRPO.";
+        captionEl.innerHTML = "<strong>Table 2 (Ablations):</strong> On ALFWorld, graph-derived Task Skills outperform single-trajectory skills (76.4% vs. 73.4%), while only combining Task and Step Skills clears GRPO (83.4% vs. 76.9%; w/o Task drops to 70.4%). Freezing graphs drops ALFWorld to 79.6% and WebShop to 82.5%, and random retrieval erases gains on both benchmarks.";
         return;
       }
 
       subControls.style.display = "flex";
+      if (modelTabs) modelTabs.style.display = "inline-flex";
       metricTabs.style.display = view === "subtasks" ? "none" : "inline-flex";
       const data = MAIN_DATA[modelKey];
 
@@ -1694,7 +1706,7 @@
         { title: "Within-Graph Shortcuts (Task Skills)", stat: "30.3%", pct: 30.3, color: "#F56301", desc: "410 / 1,351 Task Skills are strictly shorter than every single successful rollout (saving up to 8 actions)." },
         { title: "Revisited Task Skills Shortened", stat: "29.9%", pct: 29.9, color: "#2E87EE", desc: "103 / 344 eligible Task Skills become shorter in later rounds as new rollouts expand the persistent graph." },
         { title: "Step Skills Revised Across Rounds", stat: "25.5%", pct: 25.5, color: "#6801CA", desc: "2,877 / 11,262 eligible Top-3 Step Skills update their displayed action rankings (2,560 candidate pools gain actions)." },
-        { title: "Step-Only Revisions (Task Unchanged)", stat: "57.9%", pct: 57.9, color: "#0D9488", desc: "1,665 / 2,877 revised Step Skills refine local state decisions while the Task Skill text stays unchanged." },
+        { title: "Step-Only Revisions (Task Unchanged)", stat: "57.9%", pct: 57.9, color: "#0D9488", desc: "1,665 / 2,877 revised Step Skills refine local state decisions while the Task Skill text stays unchanged, aligning with the 83.4% → 79.6% drop under frozen graphs." },
       ],
       webshop: [
         { title: "Within-Graph Shortcuts (Task Skills)", stat: "0.4%", pct: 0.4, color: "#F56301", desc: "6 / 1,528 Task Skills shorten (max 2 actions saved) because WebShop episodes are only 3–4 steps long." },
